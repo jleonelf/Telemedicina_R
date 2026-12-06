@@ -1,3 +1,4 @@
+import asyncio
 import os
 import json
 from pathlib import Path
@@ -19,7 +20,10 @@ def _get_gemini_client():
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise HTTPException(status_code=500, detail="GEMINI_API_KEY no configurada")
-    return genai.Client(api_key=api_key)
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=15000),
+    )
 
 def build_gemini_prompt(
     form: TriageForm,
@@ -86,23 +90,26 @@ async def analizar_triaje_ia(
                 )
             )
 
-    try:
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
+    def _generar(model_name: str):
+        return client.models.generate_content(
+            model=model_name,
             contents=contents,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
             ),
         )
+
+    try:
+        response = await asyncio.wait_for(
+            asyncio.to_thread(_generar, settings.GEMINI_MODEL),
+            timeout=16.0,
+        )
     except Exception as e_main:
         print(f"{settings.GEMINI_MODEL} failed ({e_main}), falling back to {settings.GEMINI_FALLBACK_MODEL}...")
         try:
-            response = client.models.generate_content(
-                model=settings.GEMINI_FALLBACK_MODEL,
-                contents=contents,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                ),
+            response = await asyncio.wait_for(
+                asyncio.to_thread(_generar, settings.GEMINI_FALLBACK_MODEL),
+                timeout=16.0,
             )
         except Exception as e_fallback:
             raise HTTPException(status_code=503, detail=f"Error en IA: {str(e_fallback)}")

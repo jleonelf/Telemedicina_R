@@ -139,8 +139,8 @@ class Settings(BaseSettings):
 
     # CU13: Triaje IA con Gemini
     GEMINI_API_KEY: SecretStr = SecretStr("")
-    GEMINI_MODEL: str = "gemini-3.6-flash"
-    GEMINI_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_FALLBACK_MODEL: str = "gemini-3.6-flash"
 
     # CU22: interpretación de texto con Groq (nunca se envía al cliente).
     GROQ_API_KEY: SecretStr = SecretStr("")
