@@ -12,9 +12,16 @@ from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from app.core.config import settings
 
+_sync_connect_args = (
+    {"connect_timeout": 10}
+    if settings.DATABASE_URL.startswith("postgresql")
+    else {}
+)
+
 engine = create_engine(
     settings.DATABASE_URL,
-    pool_pre_ping=True
+    pool_pre_ping=True,
+    connect_args=_sync_connect_args,
 )
 
 SessionLocal = sessionmaker(
@@ -42,9 +49,17 @@ def _async_database_url(url: str) -> str:
     return url
 
 
+_async_url = _async_database_url(settings.DATABASE_URL)
+_async_connect_args = (
+    {"connect_timeout": 10}
+    if _async_url.startswith("postgresql")
+    else {}
+)
+
 async_engine = create_async_engine(
-    _async_database_url(settings.DATABASE_URL),
+    _async_url,
     pool_pre_ping=True,
+    connect_args=_async_connect_args,
 )
 
 AsyncSessionLocal = async_sessionmaker(

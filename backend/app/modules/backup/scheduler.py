@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -79,7 +80,7 @@ def reprogramar() -> None:
 
 
 def iniciar() -> None:
-    """Arranca el scheduler (startup). Nunca tumba la app si falla."""
+    """Arranca el scheduler (startup). Nunca tumba ni bloquea la app si falla."""
     global scheduler
     if not _APS_AVAILABLE:
         logger.warning("APScheduler no instalado: backups automáticos desactivados")
@@ -87,7 +88,11 @@ def iniciar() -> None:
     try:
         scheduler = BackgroundScheduler(timezone=str(LA_PAZ))
         scheduler.start()
-        reprogramar()
+        threading.Thread(
+            target=reprogramar,
+            name="backup-scheduler-init",
+            daemon=True,
+        ).start()
     except Exception as exc:  # noqa: BLE001
         logger.error("scheduler de backup no iniciado: %s", exc)
         scheduler = None
