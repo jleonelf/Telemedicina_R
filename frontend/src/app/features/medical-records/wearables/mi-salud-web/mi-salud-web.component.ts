@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Footer } from '../../../../shared/components/footer/footer';
@@ -25,11 +25,13 @@ import {
   imports: [CommonModule, FormsModule, RouterModule, Header, Footer],
   templateUrl: './mi-salud-web.component.html',
 })
-export class MiSaludWebComponent implements OnInit {
+export class MiSaludWebComponent implements OnInit, OnDestroy {
   private readonly wearableService = inject(WearableService);
+  private autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly dias = signal<7 | 30>(7);
   readonly cargando = signal<boolean>(false);
+  readonly refrescando = signal<boolean>(false);
   readonly error = signal<string | null>(null);
   readonly mensajeExito = signal<string | null>(null);
   readonly resumen = signal<ResumenBiometricoOut | null>(null);
@@ -79,7 +81,7 @@ export class MiSaludWebComponent implements OnInit {
   readonly pasosProgresoPct = computed(() => {
     const r = this.resumen();
     if (!r || !r.umbrales?.pasos_meta_diaria) return 0;
-    const base = r.pasos_promedio_diario ?? r.pasos_hoy ?? 0;
+    const base = r.pasos_hoy ?? r.pasos_promedio_diario ?? 0;
     return Math.min(100, Math.round((base / r.umbrales.pasos_meta_diaria) * 100));
   });
   readonly fcEstadoActual = computed<'normal' | 'alerta' | 'critico' | 'sin_datos'>(() => {
@@ -93,21 +95,41 @@ export class MiSaludWebComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarResumen(this.dias());
+    this.autoRefreshTimer = setInterval(() => {
+      if (!this.cargando() && !this.refrescando()) {
+        this.cargarResumen(this.dias(), true);
+      }
+    }, 20000);
   }
 
-  cargarResumen(dias: 7 | 30 = this.dias()): void {
-    this.cargando.set(true);
-    this.error.set(null);
+  ngOnDestroy(): void {
+    if (this.autoRefreshTimer) {
+      clearInterval(this.autoRefreshTimer);
+      this.autoRefreshTimer = null;
+    }
+  }
+
+  cargarResumen(dias: 7 | 30 = this.dias(), silencioso = false): void {
+    if (silencioso) {
+      this.refrescando.set(true);
+    } else {
+      this.cargando.set(true);
+      this.error.set(null);
+    }
     this.wearableService.getMiResumen(dias).subscribe({
       next: (res) => {
         this.resumen.set(res);
         this.cargando.set(false);
+        this.refrescando.set(false);
       },
       error: (err) => {
         this.cargando.set(false);
-        this.error.set(
-          err?.error?.detail || 'No se pudo cargar tu resumen biométrico wearable.',
-        );
+        this.refrescando.set(false);
+        if (!silencioso) {
+          this.error.set(
+            err?.error?.detail || 'No se pudo cargar tu resumen biométrico wearable.',
+          );
+        }
       },
     });
   }

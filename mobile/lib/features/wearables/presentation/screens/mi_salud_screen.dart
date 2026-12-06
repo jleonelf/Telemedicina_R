@@ -249,7 +249,7 @@ class _MiSaludScreenState extends State<MiSaludScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => provider.cargarResumen(),
+        onRefresh: () => provider.refrescarEnVivo(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
@@ -518,6 +518,11 @@ class _MiSaludScreenState extends State<MiSaludScreen> {
 
     final alertasCount = resumen?.alertasActivas ?? 0;
 
+    final fcUltimaHora = resumen?.fcUltimaUtc != null
+        ? '${resumen!.fcUltimaUtc!.toLocal().hour.toString().padLeft(2, '0')}:'
+          '${resumen.fcUltimaUtc!.toLocal().minute.toString().padLeft(2, '0')}'
+        : null;
+
     return Column(
       children: [
         Row(
@@ -532,9 +537,11 @@ class _MiSaludScreenState extends State<MiSaludScreen> {
                 badgeText: fcVal != null ? fcBadge : null,
                 badgeBg: fcBadgeBg,
                 badgeFg: fcBadgeFg,
-                footerLeft: resumen?.fcMinLpm != null && resumen?.fcMaxLpm != null
-                    ? 'Obs: ${resumen!.fcMinLpm!.toInt()}–${resumen.fcMaxLpm!.toInt()}'
-                    : 'Normal',
+                footerLeft: fcUltimaHora != null
+                    ? 'Toma: $fcUltimaHora'
+                    : (resumen?.fcMinLpm != null && resumen?.fcMaxLpm != null
+                        ? 'Obs: ${resumen!.fcMinLpm!.toInt()}–${resumen.fcMaxLpm!.toInt()}'
+                        : 'Normal'),
                 footerRight: '${umb.fcMinLpm.toInt()}–${umb.fcMaxLpm.toInt()} lpm',
               ),
             ),
@@ -559,7 +566,7 @@ class _MiSaludScreenState extends State<MiSaludScreen> {
           children: [
             Expanded(
               child: _kpiRichCard(
-                label: 'Pasos',
+                label: 'Pasos hoy',
                 value: pasosText,
                 icon: Icons.directions_walk_rounded,
                 iconBg: const Color(0xFFEEF2FF),
@@ -568,8 +575,10 @@ class _MiSaludScreenState extends State<MiSaludScreen> {
                 badgeBg: const Color(0xFFEEF2FF),
                 badgeFg: const Color(0xFF4338CA),
                 progress: pasosPct,
-                footerLeft: 'Meta diaria',
-                footerRight: '${umb.pasosMetaDiaria}',
+                footerLeft: resumen?.pasosPromedioDiario != null
+                    ? 'Prom: ${resumen!.pasosPromedioDiario!.round()}/d'
+                    : 'Meta diaria',
+                footerRight: 'Meta: ${umb.pasosMetaDiaria}',
               ),
             ),
             const SizedBox(width: 10),

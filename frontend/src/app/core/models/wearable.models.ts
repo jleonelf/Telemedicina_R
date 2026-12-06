@@ -131,6 +131,7 @@ export interface ResumenBiometricoOut {
   vinculacion?: WearableVinculacionOut | null;
   umbrales: UmbralBiometricoOut;
   fc_ultima_lpm?: number | null;
+  fc_ultima_utc?: string | null;
   fc_promedio_lpm?: number | null;
   fc_min_lpm?: number | null;
   fc_max_lpm?: number | null;

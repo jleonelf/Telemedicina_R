@@ -51,8 +51,9 @@ class HealthConnectDataSource implements HealthConnectGateway {
       throw StateError('Permisos de Health Connect no concedidos.');
     }
 
-    final fin = DateTime.now();
-    final inicio = fin.subtract(Duration(days: dias));
+    final ahora = DateTime.now();
+    final fin = ahora.add(const Duration(minutes: 2));
+    final inicio = ahora.subtract(Duration(days: dias));
 
     final puntos = await _health.getHealthDataFromTypes(
       types: _types,
@@ -61,7 +62,7 @@ class HealthConnectDataSource implements HealthConnectGateway {
     );
 
     final limpios = _health.removeDuplicates(puntos);
-    return limpios
+    final drafts = limpios
         .map((p) {
           final tipo = _mapearTipo(p.type);
           if (tipo == null) return null;
@@ -83,6 +84,9 @@ class HealthConnectDataSource implements HealthConnectGateway {
         })
         .whereType<LecturaBiometricaDraft>()
         .toList();
+
+    drafts.sort((a, b) => a.finUtc.compareTo(b.finUtc));
+    return drafts;
   }
 
   static String? _mapearTipo(HealthDataType type) {

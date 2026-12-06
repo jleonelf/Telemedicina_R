@@ -190,6 +190,7 @@ class ResumenBiometricoOut(BaseModel):
     vinculacion: Optional[WearableVinculacionOut] = None
     umbrales: UmbralBiometricoOut
     fc_ultima_lpm: Optional[float] = None
+    fc_ultima_utc: Optional[datetime] = None
     fc_promedio_lpm: Optional[float] = None
     fc_min_lpm: Optional[float] = None
     fc_max_lpm: Optional[float] = None

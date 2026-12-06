@@ -217,6 +217,7 @@ class ResumenBiometrico {
   final WearableVinculacion? vinculacion;
   final UmbralBiometrico umbrales;
   final double? fcUltimaLpm;
+  final DateTime? fcUltimaUtc;
   final double? fcPromedioLpm;
   final double? fcMinLpm;
   final double? fcMaxLpm;
@@ -235,6 +236,7 @@ class ResumenBiometrico {
     this.vinculacion,
     required this.umbrales,
     this.fcUltimaLpm,
+    this.fcUltimaUtc,
     this.fcPromedioLpm,
     this.fcMinLpm,
     this.fcMaxLpm,
@@ -261,6 +263,9 @@ class ResumenBiometrico {
           ? UmbralBiometrico.fromJson(json['umbrales'] as Map<String, dynamic>)
           : UmbralBiometrico(),
       fcUltimaLpm: (json['fc_ultima_lpm'] as num?)?.toDouble(),
+      fcUltimaUtc: json['fc_ultima_utc'] != null
+          ? DateTime.tryParse(json['fc_ultima_utc'].toString())
+          : null,
       fcPromedioLpm: (json['fc_promedio_lpm'] as num?)?.toDouble(),
       fcMinLpm: (json['fc_min_lpm'] as num?)?.toDouble(),
       fcMaxLpm: (json['fc_max_lpm'] as num?)?.toDouble(),

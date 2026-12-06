@@ -471,19 +471,21 @@ def _construir_resumen(
 
     fc_todas: List[float] = []
     fc_ultima: Optional[float] = None
+    fc_ultima_utc: Optional[datetime] = None
 
     for l in lecturas:
         fin_utc = _ensure_utc(l.fin_utc)
-        fecha_key = fin_utc.date().isoformat()
+        hora_local = fin_utc.astimezone(tz_local)
+        fecha_key = hora_local.date().isoformat()
         fechas_set.add(fecha_key)
         val = float(l.valor_numerico)
         if l.tipo_metrica == "HEART_RATE":
             fc_por_dia[fecha_key].append(val)
-            hora_local = fin_utc.astimezone(tz_local)
             hora_key = hora_local.strftime("%Y-%m-%dT%H:00")
             fc_por_hora[hora_key].append(val)
             fc_todas.append(val)
             fc_ultima = val
+            fc_ultima_utc = fin_utc
         elif l.tipo_metrica == "SLEEP_DURATION":
             sueno_duracion_dia[fecha_key] += val
         elif l.tipo_metrica in _SLEEP_STAGE_TYPES:
@@ -536,7 +538,7 @@ def _construir_resumen(
             )
         )
 
-    hoy_key = ahora.date().isoformat()
+    hoy_key = ahora.astimezone(tz_local).date().isoformat()
     pasos_vals = list(pasos_dia.values())
 
     return ResumenBiometricoOut(
@@ -545,6 +547,7 @@ def _construir_resumen(
         vinculacion=WearableVinculacionOut.model_validate(disp) if disp else None,
         umbrales=UmbralBiometricoOut.model_validate(umbral),
         fc_ultima_lpm=round(fc_ultima, 1) if fc_ultima is not None else None,
+        fc_ultima_utc=fc_ultima_utc,
         fc_promedio_lpm=round(sum(fc_todas) / len(fc_todas), 1) if fc_todas else None,
         fc_min_lpm=round(min(fc_todas), 1) if fc_todas else None,
         fc_max_lpm=round(max(fc_todas), 1) if fc_todas else None,

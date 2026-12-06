@@ -57,6 +57,17 @@
           </button>
         </div>
 
+        <button
+          type="button"
+          (click)="cargarResumen(dias(), true)"
+          [disabled]="refrescando() || cargando()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#f3f4f5] text-[#003667] border border-[#c2c6d2] text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+          title="Actualizar métricas ahora"
+        >
+          <span class="material-symbols-outlined text-[16px]" [class.animate-spin]="refrescando()">refresh</span>
+          Actualizar
+        </button>
+
         <a
           routerLink="/triaje"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#eef4fb] hover:bg-[#dce9f8] text-[#003667] border border-[#c7dbf2] text-xs font-semibold transition"
@@ -155,7 +166,12 @@
             </span>
           </div>
           <div class="mt-3 pt-2.5 border-t border-[#f1f3f5] flex items-center justify-between text-[11px] text-[#64748b]">
-            <span>Obs: {{ rpm.fc_min_lpm != null ? (rpm.fc_min_lpm | number: '1.0-0') : '--' }}–{{ rpm.fc_max_lpm != null ? (rpm.fc_max_lpm | number: '1.0-0') : '--' }} lpm</span>
+            <span>
+              @if (rpm.fc_ultima_utc) {
+                Toma: {{ rpm.fc_ultima_utc | date: 'shortTime' }} ·
+              }
+              Obs: {{ rpm.fc_min_lpm != null ? (rpm.fc_min_lpm | number: '1.0-0') : '--' }}–{{ rpm.fc_max_lpm != null ? (rpm.fc_max_lpm | number: '1.0-0') : '--' }}
+            </span>
             <span class="font-semibold text-[#0f766e]">Meta: {{ rpm.umbrales.fc_min_lpm }}–{{ rpm.umbrales.fc_max_lpm }}</span>
           </div>
         </div>
@@ -183,14 +199,14 @@
         <!-- KPI Pasos -->
         <div class="bg-white p-5 rounded-2xl border border-[#e1e3e4] shadow-sm flex flex-col justify-between">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-[#525866] uppercase tracking-wide">Pasos / día</span>
+            <span class="text-[11px] font-bold text-[#525866] uppercase tracking-wide">Pasos hoy</span>
             <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
               <span class="material-symbols-outlined text-[18px]">directions_walk</span>
             </span>
           </div>
           <div class="mt-2 flex items-baseline justify-between">
             <span class="text-3xl font-extrabold text-[#191c1d]">
-              {{ rpm.pasos_promedio_diario != null ? (rpm.pasos_promedio_diario | number: '1.0-0') : '--' }}
+              {{ rpm.pasos_hoy != null ? (rpm.pasos_hoy | number: '1.0-0') : (rpm.pasos_promedio_diario != null ? (rpm.pasos_promedio_diario | number: '1.0-0') : '--') }}
             </span>
             <span class="text-xs font-bold text-indigo-700">{{ pasosProgresoPct() }}%</span>
           </div>
@@ -202,7 +218,7 @@
               ></div>
             </div>
             <div class="flex items-center justify-between text-[11px] text-[#64748b]">
-              <span>Hoy: {{ rpm.pasos_hoy != null ? (rpm.pasos_hoy | number: '1.0-0') : '--' }}</span>
+              <span>Prom: {{ rpm.pasos_promedio_diario != null ? (rpm.pasos_promedio_diario | number: '1.0-0') : '--' }}/d</span>
               <span>Meta: {{ rpm.umbrales.pasos_meta_diaria | number: '1.0-0' }}</span>
             </div>
           </div>

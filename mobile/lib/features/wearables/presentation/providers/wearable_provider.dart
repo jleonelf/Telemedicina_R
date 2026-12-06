@@ -120,6 +120,8 @@ class WearableProvider extends ChangeNotifier {
       }
 
       WearableSyncResult? ultimoResultado;
+      var totalInsertadas = 0;
+      var totalDuplicadas = 0;
       for (var i = 0; i < lecturas.length; i += 1000) {
         final chunk = lecturas.sublist(
           i,
@@ -132,13 +134,31 @@ class WearableProvider extends ChangeNotifier {
           appFuenteNombre: 'Zepp Life (vía Google Fit / Health Connect)',
           lecturas: chunk,
         );
+        totalInsertadas += ultimoResultado.insertadas;
+        totalDuplicadas += ultimoResultado.duplicadas;
+      }
+
+      LecturaBiometricaDraft? ultimaFcHc;
+      for (final l in lecturas) {
+        if (l.tipoMetrica == 'HEART_RATE') {
+          if (ultimaFcHc == null || l.finUtc.isAfter(ultimaFcHc.finUtc)) {
+            ultimaFcHc = l;
+          }
+        }
       }
 
       _resumen = await _remote.obtenerResumen(dias: _diasSeleccionados);
       _alertas = await _remote.listarAlertas();
       if (ultimoResultado != null) {
+        var extraFc = '';
+        if (ultimaFcHc != null) {
+          final local = ultimaFcHc.finUtc.toLocal();
+          final hh = local.hour.toString().padLeft(2, '0');
+          final mm = local.minute.toString().padLeft(2, '0');
+          extraFc = ' Últ. pulso HC: ${ultimaFcHc.valorNumerico.round()} lpm ($hh:$mm).';
+        }
         _statusMessage =
-            'Sincronizadas ${ultimoResultado.insertadas} lecturas (${ultimoResultado.duplicadas} ya existentes).';
+            'Sincronizadas $totalInsertadas nuevas ($totalDuplicadas previas).$extraFc';
       }
       return ultimoResultado;
     } catch (e) {
@@ -148,6 +168,20 @@ class WearableProvider extends ChangeNotifier {
       _isSyncing = false;
       notifyListeners();
     }
+  }
+
+  /// Al deslizar hacia abajo en Mi Salud: intenta traer lecturas nuevas de Health Connect
+  /// en Android (si no está disponible, recarga el resumen desde el backend).
+  Future<void> refrescarEnVivo() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final res = await sincronizarHealthConnect();
+        if (res != null) return;
+      } catch (_) {
+        // Fallback silencioso a recarga de resumen remoto
+      }
+    }
+    await cargarResumen();
   }
 
   Future<WearableSyncResult?> importarCsvZepp(String csvContent) async {
