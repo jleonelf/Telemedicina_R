@@ -42,8 +42,12 @@ class DiagnosticoCreateSchema(BaseModel):
     observaciones: Optional[str] = None
 
 
-class DiagnosticoResponseSchema(DiagnosticoCreateSchema):
+class DiagnosticoResponseSchema(BaseModel):
     id_diagnostico: int
+    codigo_cie: str
+    descripcion: str
+    tipo: str
+    observaciones: Optional[str] = None
     fecha_registro: datetime
     model_config = ConfigDict(from_attributes=True)
 

@@ -20,8 +20,9 @@ export interface DiagnosticoCreate {
   observaciones?: string | null;
 }
 
-export interface DiagnosticoResponse extends DiagnosticoCreate {
+export interface DiagnosticoResponse extends Omit<DiagnosticoCreate, 'tipo'> {
   id_diagnostico: number;
+  tipo: TipoDiagnostico | string;
   fecha_registro: string;
 }
 

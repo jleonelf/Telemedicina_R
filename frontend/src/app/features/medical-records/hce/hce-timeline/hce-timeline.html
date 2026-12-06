@@ -604,8 +604,10 @@
               *ngFor="let d of c.diagnosticos"
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
               [ngClass]="{
-                'bg-[#d4e3ff] text-[#001c3a] border border-[#a5c8ff]': d.tipo === 'DEFINITIVO',
-                'bg-[#fef3c7] text-[#92400e] border border-[#fde68a]': d.tipo === 'PRESUNTIVO',
+                'bg-[#d4e3ff] text-[#001c3a] border border-[#a5c8ff]':
+                  d.tipo === 'DEFINITIVO' || d.tipo === 'PRINCIPAL',
+                'bg-[#fef3c7] text-[#92400e] border border-[#fde68a]':
+                  d.tipo === 'PRESUNTIVO' || d.tipo === 'SECUNDARIO',
                 'bg-[#f3e8ff] text-[#6b21a8] border border-[#e9d5ff]': d.tipo === 'REPETITIVO',
               }"
             >
