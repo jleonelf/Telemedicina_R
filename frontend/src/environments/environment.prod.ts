@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://api.proyecto-repe.local',
+  apiUrl: 'https://backend-telemedicina-repe.onrender.com',
   inactivityTimeoutMinutes: 15,
   inactivityWarningSeconds: 60
 };
