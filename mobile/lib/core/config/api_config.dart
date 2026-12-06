@@ -193,8 +193,8 @@ class ApiConfig {
   static String treatmentDeviceDetailUrl(int idDispositivo) =>
       dispositivoDetailUrl(idDispositivo);
 
-  // Request timeout duration
-  static const Duration timeoutDuration = Duration(seconds: 15);
+  // Request timeout duration (margen para cold-start de Render Free)
+  static const Duration timeoutDuration = Duration(seconds: 35);
   static const Duration downloadTimeoutDuration = Duration(seconds: 60);
   static const Duration reportExportTimeoutDuration = Duration(seconds: 60);
   static const Duration reportTranscriptionTimeoutDuration = Duration(

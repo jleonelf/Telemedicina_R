@@ -179,6 +179,38 @@ class SerieDiariaBiometrica {
   }
 }
 
+class SerieHorariaFc {
+  final String horaIso;
+  final String fecha;
+  final String hora;
+  final double fcPromedioLpm;
+  final double fcMinLpm;
+  final double fcMaxLpm;
+  final int lecturas;
+
+  SerieHorariaFc({
+    required this.horaIso,
+    required this.fecha,
+    required this.hora,
+    required this.fcPromedioLpm,
+    required this.fcMinLpm,
+    required this.fcMaxLpm,
+    required this.lecturas,
+  });
+
+  factory SerieHorariaFc.fromJson(Map<String, dynamic> json) {
+    return SerieHorariaFc(
+      horaIso: json['hora_iso']?.toString() ?? '',
+      fecha: json['fecha']?.toString() ?? '',
+      hora: json['hora']?.toString() ?? '',
+      fcPromedioLpm: (json['fc_promedio_lpm'] as num?)?.toDouble() ?? 0.0,
+      fcMinLpm: (json['fc_min_lpm'] as num?)?.toDouble() ?? 0.0,
+      fcMaxLpm: (json['fc_max_lpm'] as num?)?.toDouble() ?? 0.0,
+      lecturas: (json['lecturas'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
 class ResumenBiometrico {
   final int idPaciente;
   final int dias;
@@ -195,6 +227,7 @@ class ResumenBiometrico {
   final int alertasActivas;
   final List<AlertaBiometrica> alertasRecientes;
   final List<SerieDiariaBiometrica> seriesDiarias;
+  final List<SerieHorariaFc> seriesHorariasFc;
 
   ResumenBiometrico({
     required this.idPaciente,
@@ -212,6 +245,7 @@ class ResumenBiometrico {
     required this.alertasActivas,
     required this.alertasRecientes,
     required this.seriesDiarias,
+    this.seriesHorariasFc = const [],
   });
 
   factory ResumenBiometrico.fromJson(Map<String, dynamic> json) {
@@ -243,6 +277,11 @@ class ResumenBiometrico {
           .whereType<Map<String, dynamic>>()
           .map(SerieDiariaBiometrica.fromJson)
           .toList(),
+      seriesHorariasFc:
+          (json['series_horarias_fc'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(SerieHorariaFc.fromJson)
+              .toList(),
     );
   }
 }
