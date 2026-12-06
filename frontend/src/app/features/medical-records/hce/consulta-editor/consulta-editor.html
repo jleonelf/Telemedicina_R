@@ -134,11 +134,110 @@
           </div>
         </div>
 
+        <!-- Banner Telemetría Wearable RPM (si el paciente tiene pulsera) -->
+        <div
+          *ngIf="wearableResumen() as rpm"
+          class="p-4 rounded-2xl bg-gradient-to-r from-teal-50/90 via-white to-sky-50/70 border border-teal-200/80 space-y-3"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-teal-100 text-[#0f766e] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">watch</span>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-[#003667] flex items-center gap-1.5">
+                  Telemetría de Pulsera Wearable (RPM)
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                    {{ rpm.vinculacion?.modelo_dispositivo || 'Sincronizado' }}
+                  </span>
+                </p>
+                <p class="text-[11px] text-[#525866]">
+                  @if (rpm.fc_ultima_utc) {
+                    Última toma FC: {{ rpm.fc_ultima_utc | date: 'short' }}
+                  } @else if (rpm.vinculacion?.ultima_sincronizacion_utc) {
+                    Últ. sync: {{ rpm.vinculacion?.ultima_sincronizacion_utc | date: 'short' }}
+                  } @else {
+                    Datos recientes de los últimos 7 días
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                *ngIf="rpm.fc_ultima_lpm != null"
+                type="button"
+                (click)="aplicarFcWearable()"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0f766e] hover:bg-[#0d5e57] text-white text-[11px] font-bold transition cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-[15px]">favorite</span>
+                Usar FC ({{ rpm.fc_ultima_lpm | number: '1.0-0' }} lpm)
+              </button>
+              <button
+                type="button"
+                (click)="insertarResumenWearableEnExamen()"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-[#eef4fb] text-[#003667] border border-[#b8cde4] text-[11px] font-bold transition cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-[15px]">assignment_add</span>
+                {{ resumenWearableInsertado() ? 'Resumen agregado al examen ✓' : 'Agregar datos al Examen Físico' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="px-3 py-2 rounded-xl bg-white/90 border border-teal-100">
+              <span class="text-[10px] font-bold uppercase text-[#64748b] block">Última FC</span>
+              <span class="font-extrabold text-[#191c1d]">
+                {{ rpm.fc_ultima_lpm != null ? (rpm.fc_ultima_lpm | number: '1.0-0') + ' lpm' : '--' }}
+              </span>
+              <span *ngIf="rpm.fc_min_lpm != null && rpm.fc_max_lpm != null" class="text-[10px] text-[#64748b] block">
+                7d: {{ rpm.fc_min_lpm | number: '1.0-0' }}–{{ rpm.fc_max_lpm | number: '1.0-0' }} lpm
+              </span>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-white/90 border border-sky-100">
+              <span class="text-[10px] font-bold uppercase text-[#64748b] block">Sueño noche</span>
+              <span class="font-extrabold text-[#191c1d]">
+                {{ rpm.sueno_ultima_noche_min != null ? ((rpm.sueno_ultima_noche_min / 60) | number: '1.1-1') + ' h' : '--' }}
+              </span>
+              <span *ngIf="rpm.sueno_promedio_min != null" class="text-[10px] text-[#64748b] block">
+                Prom: {{ (rpm.sueno_promedio_min / 60) | number: '1.1-1' }} h
+              </span>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-white/90 border border-indigo-100">
+              <span class="text-[10px] font-bold uppercase text-[#64748b] block">Pasos hoy</span>
+              <span class="font-extrabold text-[#191c1d]">
+                {{ rpm.pasos_hoy != null ? (rpm.pasos_hoy | number: '1.0-0') : '--' }}
+              </span>
+              <span *ngIf="rpm.pasos_promedio_diario != null" class="text-[10px] text-[#64748b] block">
+                Prom: {{ rpm.pasos_promedio_diario | number: '1.0-0' }}/d
+              </span>
+            </div>
+            <div
+              class="px-3 py-2 rounded-xl border"
+              [ngClass]="rpm.alertas_activas > 0 ? 'bg-rose-50/90 border-rose-200' : 'bg-emerald-50/80 border-emerald-200'"
+            >
+              <span class="text-[10px] font-bold uppercase block" [ngClass]="rpm.alertas_activas > 0 ? 'text-rose-800' : 'text-emerald-800'">
+                Alertas RPM
+              </span>
+              <span class="font-extrabold" [ngClass]="rpm.alertas_activas > 0 ? 'text-rose-700' : 'text-emerald-700'">
+                {{ rpm.alertas_activas }} {{ rpm.alertas_activas === 1 ? 'activa' : 'activas' }}
+              </span>
+              <span class="text-[10px] block" [ngClass]="rpm.alertas_activas > 0 ? 'text-rose-600' : 'text-emerald-600'">
+                Meta FC: {{ rpm.umbrales.fc_min_lpm }}–{{ rpm.umbrales.fc_max_lpm }}
+              </span>
+            </div>
+          </div>
+        </div>
+
         <!-- Alertas Semáforo en Tiempo Real -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div *ngIf="alertaPresion()" class="p-3 rounded-xl border text-xs font-semibold flex items-center gap-2" [ngClass]="alertaPresion()?.color">
             <span class="material-symbols-outlined text-[18px]">cardiology</span>
             <span>PA: {{ alertaPresion()?.texto }}</span>
+          </div>
+          <div *ngIf="alertaFrecuenciaCardiaca()" class="p-3 rounded-xl border text-xs font-semibold flex items-center gap-2" [ngClass]="alertaFrecuenciaCardiaca()?.color">
+            <span class="material-symbols-outlined text-[18px]">monitor_heart</span>
+            <span>{{ alertaFrecuenciaCardiaca()?.texto }}</span>
           </div>
           <div *ngIf="alertaTemperatura()" class="p-3 rounded-xl border text-xs font-semibold flex items-center gap-2" [ngClass]="alertaTemperatura()?.color">
             <span class="material-symbols-outlined text-[18px]">device_thermostat</span>
@@ -176,12 +275,22 @@
 
           <!-- Frecuencia Cardíaca -->
           <div class="space-y-1">
-            <label class="block text-xs font-medium text-[#424750]">Frecuencia Cardíaca (lpm)</label>
+            <label class="flex items-center justify-between text-xs font-medium text-[#424750]">
+              <span>Frecuencia Cardíaca (lpm)</span>
+              <span
+                *ngIf="fcDesdeWearable()"
+                class="px-1.5 py-0.5 rounded bg-teal-50 text-[#0f766e] border border-teal-200 text-[10px] font-bold"
+              >
+                Pulsera
+              </span>
+            </label>
             <input
               type="number"
               formControlName="frecuencia_cardiaca_lpm"
+              (input)="fcDesdeWearable.set(false)"
               placeholder="Ej: 75"
               class="w-full px-3 py-2 bg-[#f8f9fa] border border-[#c2c6d2] rounded-xl text-sm focus:outline-none focus:border-[#003667]"
+              [class.border-[#0f766e]]="fcDesdeWearable()"
             />
           </div>
 

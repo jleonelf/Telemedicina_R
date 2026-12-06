@@ -15,8 +15,12 @@ import {
   UmbralBiometricoUpdateRequest,
 } from '../../../../core/models/wearable.models';
 import {
-  buildHeartRateChart,
-  buildSleepChart,
+  RichBarItem,
+  RichHrPoint,
+  buildRichHeartRateChart,
+  buildRichHourlyHeartRateChart,
+  buildRichSleepChart,
+  buildRichStepsChart,
 } from '../../../../core/utils/wearable-charts.util';
 
 @Component({
@@ -58,12 +62,63 @@ export class HceTimeline implements OnInit {
     pasos_meta_diaria: 6000,
   });
 
-  readonly hrChart = computed(() =>
-    buildHeartRateChart(this.wearableResumen()?.series_diarias ?? []),
+  // Interacción gráficas RPM Wearable en HCE
+  readonly modoPulso = signal<'hora' | 'dia'>('hora');
+  readonly hoveredHr = signal<RichHrPoint | null>(null);
+  readonly hoveredSleep = signal<RichBarItem | null>(null);
+  readonly hoveredSteps = signal<RichBarItem | null>(null);
+
+  readonly tienePulsoPorHora = computed(
+    () => (this.wearableResumen()?.series_horarias_fc?.length ?? 0) > 0,
   );
-  readonly sleepBars = computed(() =>
-    buildSleepChart(this.wearableResumen()?.series_diarias ?? []),
+
+  readonly hrChart = computed(() => {
+    const r = this.wearableResumen();
+    const umbrales = r?.umbrales ?? null;
+    if (this.modoPulso() === 'hora' && (r?.series_horarias_fc?.length ?? 0) > 0) {
+      return buildRichHourlyHeartRateChart(r?.series_horarias_fc ?? [], umbrales);
+    }
+    return buildRichHeartRateChart(r?.series_diarias ?? [], umbrales);
+  });
+
+  readonly sleepChart = computed(() =>
+    buildRichSleepChart(
+      this.wearableResumen()?.series_diarias ?? [],
+      this.wearableResumen()?.umbrales?.sueno_min_minutos ?? 420,
+    ),
   );
+
+  // Alias mantenido para compatibilidad con specs existentes
+  readonly sleepBars = computed(() => this.sleepChart().barras);
+
+  readonly stepsChart = computed(() =>
+    buildRichStepsChart(
+      this.wearableResumen()?.series_diarias ?? [],
+      this.wearableResumen()?.umbrales?.pasos_meta_diaria ?? 6000,
+    ),
+  );
+
+  readonly pasosProgresoPct = computed(() => {
+    const r = this.wearableResumen();
+    if (!r || !r.umbrales?.pasos_meta_diaria) return 0;
+    const base = r.pasos_hoy ?? r.pasos_promedio_diario ?? 0;
+    return Math.min(100, Math.round((base / r.umbrales.pasos_meta_diaria) * 100));
+  });
+
+  readonly fcEstadoActual = computed<'normal' | 'alerta' | 'critico' | 'sin_datos'>(() => {
+    const r = this.wearableResumen();
+    const fc = r?.fc_ultima_lpm;
+    if (fc == null || !r?.umbrales) return 'sin_datos';
+    if (fc >= r.umbrales.fc_critica_max_lpm || fc < r.umbrales.fc_min_lpm - 10) return 'critico';
+    if (fc > r.umbrales.fc_max_lpm || fc < r.umbrales.fc_min_lpm) return 'alerta';
+    return 'normal';
+  });
+
+  cambiarModoPulso(modo: 'hora' | 'dia'): void {
+    if (this.modoPulso() === modo) return;
+    this.hoveredHr.set(null);
+    this.modoPulso.set(modo);
+  }
 
   // Consultas filtradas por texto de búsqueda (motivo, diagnóstico o síntoma)
   readonly consultasFiltradas = computed(() => {

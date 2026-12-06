@@ -11,6 +11,7 @@ import {
 import { HceService } from '../../../../core/services/hce.service';
 import { PatientService } from '../../../../core/services/patient.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { WearableService } from '../../../../core/services/wearable.service';
 import { Header } from '../../../../shared/components/header/header';
 import { Footer } from '../../../../shared/components/footer/footer';
 import {
@@ -19,6 +20,7 @@ import {
   TipoDiagnostico,
   Cie10Item
 } from '../../../../core/models/hce.models';
+import { ResumenBiometricoOut } from '../../../../core/models/wearable.models';
 import { buscarCie10 } from '../data/cie10-catalog';
 
 @Component({
@@ -35,6 +37,7 @@ export class ConsultaEditor implements OnInit {
   readonly hceService = inject(HceService);
   readonly patientService = inject(PatientService);
   readonly authService = inject(AuthService);
+  private readonly wearableService = inject(WearableService, { optional: true });
 
   /** Prefijo '' o '/admin' según dónde esté montada esta vista. */
   get adminBase(): string {
@@ -43,6 +46,9 @@ export class ConsultaEditor implements OnInit {
 
   readonly idPaciente = signal<number>(0);
   readonly idCita = signal<number>(0);
+  readonly wearableResumen = signal<ResumenBiometricoOut | null>(null);
+  readonly fcDesdeWearable = signal<boolean>(false);
+  readonly resumenWearableInsertado = signal<boolean>(false);
   // Lista dinámica de diagnósticos CIE-10 asignados a esta consulta
   readonly diagnosticos = signal<DiagnosticoCreate[]>([]);
 
@@ -88,6 +94,9 @@ export class ConsultaEditor implements OnInit {
     initialValue: null as number | null,
   });
   private readonly spo2Sig = toSignal(this.form.controls.saturacion_oxigeno_pct.valueChanges, {
+    initialValue: null as number | null,
+  });
+  private readonly fcSig = toSignal(this.form.controls.frecuencia_cardiaca_lpm.valueChanges, {
     initialValue: null as number | null,
   });
 
@@ -143,6 +152,23 @@ export class ConsultaEditor implements OnInit {
     return { nivel: 'NORMAL', texto: 'Saturación Óptima', color: 'bg-emerald-50 text-emerald-800 border-emerald-300' };
   });
 
+  // Alerta reactiva de frecuencia cardíaca (usa umbrales personalizados del wearable si existen)
+  readonly alertaFrecuenciaCardiaca = computed(() => {
+    const fc = Number(this.fcSig() ?? this.form.controls.frecuencia_cardiaca_lpm.value);
+    if (!Number.isFinite(fc) || !fc) return null;
+    const umb = this.wearableResumen()?.umbrales;
+    const min = umb?.fc_min_lpm ?? 50;
+    const max = umb?.fc_max_lpm ?? 105;
+    const crit = umb?.fc_critica_max_lpm ?? 130;
+    if (fc >= crit || fc < min - 10) {
+      return { nivel: 'CRITICO', texto: `FC Crítica (${fc} lpm)`, color: 'bg-[#ffdad6] text-[#93000a] border-[#ba1a1a]' };
+    }
+    if (fc > max || fc < min) {
+      return { nivel: 'ALTO', texto: `FC Fuera de Rango (${min}–${max})`, color: 'bg-amber-50 text-amber-800 border-amber-300' };
+    }
+    return { nivel: 'NORMAL', texto: `FC Normal (${min}–${max} lpm)`, color: 'bg-emerald-50 text-emerald-800 border-emerald-300' };
+  });
+
   ngOnInit(): void {
     // Validar acceso exclusivo a médicos
     if (!this.authService.isDoctor()) {
@@ -156,6 +182,7 @@ export class ConsultaEditor implements OnInit {
       this.idPaciente.set(id);
       this.patientService.getPatientById(id).subscribe();
       this.hceService.getHistoriaClinica(id).subscribe();
+      this.cargarWearablePaciente(id);
     }
 
     // Tomar id_cita si viene por query param (ej: ?id_cita=1)
@@ -168,6 +195,80 @@ export class ConsultaEditor implements OnInit {
       // getRawValue() mantiene este valor en el payload aunque el control esté bloqueado.
       this.form.controls.id_cita.disable();
     }
+  }
+
+  private cargarWearablePaciente(idPaciente: number): void {
+    if (!this.wearableService || idPaciente <= 0) return;
+    this.wearableService.getResumenPaciente(idPaciente, 7).subscribe({
+      next: (res) => {
+        const tieneDatos =
+          res.fc_ultima_lpm != null ||
+          res.sueno_ultima_noche_min != null ||
+          res.pasos_hoy != null ||
+          res.series_diarias.length > 0;
+        if (!tieneDatos && !res.vinculacion) return;
+        this.wearableResumen.set(res);
+        // Prellenar frecuencia cardíaca automáticamente si el médico aún no ingresó una
+        if (
+          res.fc_ultima_lpm != null &&
+          !this.form.controls.frecuencia_cardiaca_lpm.dirty &&
+          this.form.controls.frecuencia_cardiaca_lpm.value == null
+        ) {
+          this.form.controls.frecuencia_cardiaca_lpm.setValue(Math.round(res.fc_ultima_lpm));
+          this.fcDesdeWearable.set(true);
+        }
+      },
+      error: () => {
+        // Silencioso: la atención puede continuar aunque no haya telemetría wearable
+      },
+    });
+  }
+
+  aplicarFcWearable(): void {
+    const fc = this.wearableResumen()?.fc_ultima_lpm;
+    if (fc == null) return;
+    this.form.controls.frecuencia_cardiaca_lpm.setValue(Math.round(fc));
+    this.fcDesdeWearable.set(true);
+  }
+
+  insertarResumenWearableEnExamen(): void {
+    const rpm = this.wearableResumen();
+    if (!rpm) return;
+    const partes: string[] = [];
+    const dispositivo = rpm.vinculacion?.modelo_dispositivo || 'Pulsera Wearable RPM';
+    if (rpm.fc_ultima_lpm != null) {
+      const rango =
+        rpm.fc_min_lpm != null && rpm.fc_max_lpm != null
+          ? ` (rango 7d: ${Math.round(rpm.fc_min_lpm)}–${Math.round(rpm.fc_max_lpm)} lpm)`
+          : '';
+      partes.push(`FC última ${Math.round(rpm.fc_ultima_lpm)} lpm${rango}`);
+    }
+    if (rpm.sueno_ultima_noche_min != null || rpm.sueno_promedio_min != null) {
+      const ultima = rpm.sueno_ultima_noche_min != null
+        ? `${(rpm.sueno_ultima_noche_min / 60).toFixed(1)} h`
+        : '--';
+      const prom = rpm.sueno_promedio_min != null
+        ? ` (prom. ${(rpm.sueno_promedio_min / 60).toFixed(1)} h)`
+        : '';
+      partes.push(`Sueño última noche ${ultima}${prom}`);
+    }
+    if (rpm.pasos_hoy != null || rpm.pasos_promedio_diario != null) {
+      const hoy = rpm.pasos_hoy != null ? Math.round(rpm.pasos_hoy).toLocaleString('es-BO') : '--';
+      const prom = rpm.pasos_promedio_diario != null
+        ? ` (prom. ${Math.round(rpm.pasos_promedio_diario).toLocaleString('es-BO')}/día)`
+        : '';
+      partes.push(`Pasos hoy ${hoy}${prom}`);
+    }
+    if (rpm.alertas_activas > 0) {
+      partes.push(`Alertas biométricas activas: ${rpm.alertas_activas}`);
+    }
+    if (partes.length === 0) return;
+
+    const linea = `[Telemetría ${dispositivo}] ${partes.join(' · ')}.`;
+    const actual = (this.form.controls.examen_fisico.value || '').trim();
+    if (actual.includes(linea)) return;
+    this.form.controls.examen_fisico.setValue(actual ? `${actual}\n${linea}` : linea);
+    this.resumenWearableInsertado.set(true);
   }
 
   agregarDiagnostico(item: Cie10Item): void {
