@@ -174,6 +174,16 @@ class SerieDiariaBiometricaOut(BaseModel):
     calorias_activas: Optional[float] = None
 
 
+class SerieHorariaFcOut(BaseModel):
+    hora_iso: str
+    fecha: str
+    hora: str
+    fc_promedio_lpm: float
+    fc_min_lpm: float
+    fc_max_lpm: float
+    lecturas: int
+
+
 class ResumenBiometricoOut(BaseModel):
     id_paciente: int
     dias: int
@@ -190,3 +200,4 @@ class ResumenBiometricoOut(BaseModel):
     alertas_activas: int = 0
     alertas_recientes: List[AlertaBiometricaOut] = Field(default_factory=list)
     series_diarias: List[SerieDiariaBiometricaOut] = Field(default_factory=list)
+    series_horarias_fc: List[SerieHorariaFcOut] = Field(default_factory=list)

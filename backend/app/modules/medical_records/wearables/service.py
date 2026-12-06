@@ -36,6 +36,7 @@ from app.modules.medical_records.wearables.schemas import (
     AlertaEstadoUpdateRequest,
     ResumenBiometricoOut,
     SerieDiariaBiometricaOut,
+    SerieHorariaFcOut,
     UmbralBiometricoOut,
     UmbralBiometricoUpdateRequest,
     WearableSyncRequest,
@@ -459,22 +460,28 @@ def _construir_resumen(
     )
 
     fc_por_dia: Dict[str, List[float]] = defaultdict(list)
+    fc_por_hora: Dict[str, List[float]] = defaultdict(list)
     sueno_duracion_dia: Dict[str, float] = defaultdict(float)
     sueno_etapas_dia: Dict[str, float] = defaultdict(float)
     pasos_dia: Dict[str, float] = defaultdict(float)
     dist_dia: Dict[str, float] = defaultdict(float)
     cal_dia: Dict[str, float] = defaultdict(float)
     fechas_set: set[str] = set()
+    tz_local = timezone(timedelta(hours=-4))
 
     fc_todas: List[float] = []
     fc_ultima: Optional[float] = None
 
     for l in lecturas:
-        fecha_key = _ensure_utc(l.fin_utc).date().isoformat()
+        fin_utc = _ensure_utc(l.fin_utc)
+        fecha_key = fin_utc.date().isoformat()
         fechas_set.add(fecha_key)
         val = float(l.valor_numerico)
         if l.tipo_metrica == "HEART_RATE":
             fc_por_dia[fecha_key].append(val)
+            hora_local = fin_utc.astimezone(tz_local)
+            hora_key = hora_local.strftime("%Y-%m-%dT%H:00")
+            fc_por_hora[hora_key].append(val)
             fc_todas.append(val)
             fc_ultima = val
         elif l.tipo_metrica == "SLEEP_DURATION":
@@ -513,6 +520,22 @@ def _construir_resumen(
             )
         )
 
+    series_horarias_fc: List[SerieHorariaFcOut] = []
+    for hora_key in sorted(fc_por_hora.keys())[-48:]:
+        vals = fc_por_hora[hora_key]
+        fecha_parte, hora_parte = hora_key.split("T")
+        series_horarias_fc.append(
+            SerieHorariaFcOut(
+                hora_iso=hora_key,
+                fecha=fecha_parte,
+                hora=hora_parte,
+                fc_promedio_lpm=round(sum(vals) / len(vals), 1),
+                fc_min_lpm=round(min(vals), 1),
+                fc_max_lpm=round(max(vals), 1),
+                lecturas=len(vals),
+            )
+        )
+
     hoy_key = ahora.date().isoformat()
     pasos_vals = list(pasos_dia.values())
 
@@ -538,6 +561,7 @@ def _construir_resumen(
         alertas_activas=len(alertas_activas_count),
         alertas_recientes=[AlertaBiometricaOut.model_validate(a) for a in alertas],
         series_diarias=series,
+        series_horarias_fc=series_horarias_fc,
     )
 
 

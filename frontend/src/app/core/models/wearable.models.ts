@@ -115,6 +115,16 @@ export interface SerieDiariaBiometricaOut {
   calorias_activas?: number | null;
 }
 
+export interface SerieHorariaFcOut {
+  hora_iso: string;
+  fecha: string;
+  hora: string;
+  fc_promedio_lpm: number;
+  fc_min_lpm: number;
+  fc_max_lpm: number;
+  lecturas: number;
+}
+
 export interface ResumenBiometricoOut {
   id_paciente: number;
   dias: number;
@@ -131,4 +141,5 @@ export interface ResumenBiometricoOut {
   alertas_activas: number;
   alertas_recientes: AlertaBiometricaOut[];
   series_diarias: SerieDiariaBiometricaOut[];
+  series_horarias_fc?: SerieHorariaFcOut[];
 }
