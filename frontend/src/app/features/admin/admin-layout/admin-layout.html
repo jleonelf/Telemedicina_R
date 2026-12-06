@@ -1,0 +1,808 @@
+<div [class.tema-panel]="temaPanel()" [ngStyle]="temaPanel()" class="admin-panel min-h-screen bg-background text-on-surface flex flex-col">
+  <!-- Backdrop for Mobile Sidebar -->
+  @if (isSidebarOpen()) {
+    <div
+      class="fixed inset-0 bg-black/50 z-40 md:hidden backdrop-blur-xs transition-opacity duration-200"
+      (click)="closeSidebar()"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <!-- Sidebar (Desktop & Mobile Drawer) -->
+  <aside
+    class="panel-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-primary text-white flex flex-col justify-between transition-transform duration-300 ease-in-out shadow-level-3 md:translate-x-0"
+    [class.translate-x-0]="isSidebarOpen()"
+    [class.-translate-x-full]="!isSidebarOpen()"
+  >
+    <!-- Top section: Logo & Nav -->
+    <div class="flex flex-col flex-1 overflow-y-auto">
+      <!-- Header / Logo -->
+      <div class="panel-sidebar-header p-5 flex items-center justify-between border-b border-white/10">
+        <a routerLink="/" class="flex items-center gap-3 group cursor-pointer">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform duration-200">
+            @if (logoUrl(); as logo) { <img [src]="logo" class="w-full h-full object-contain" alt="Logo institucional"> } @else { <span class="material-symbols-outlined text-[22px]">local_hospital</span> }
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-bold text-sm tracking-tight text-white group-hover:text-secondary-fixed transition-colors truncate max-w-[140px]" [title]="tenantService.clinicaNombre()">
+              {{ tenantService.clinicaNombre() }}
+            </span>
+            <span class="text-[11px] font-semibold text-secondary-fixed tracking-wider uppercase">
+              {{ tenantService.isSuperAdmin() ? 'Super Admin' : 'Panel Admin' }}
+            </span>
+          </div>
+        </a>
+
+        <button
+          type="button"
+          (click)="closeSidebar()"
+          class="md:hidden p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+          aria-label="Cerrar menú lateral"
+        >
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <div class="px-3 py-4">
+        <p class="px-3 mb-2 text-[10px] font-bold text-white/50 uppercase tracking-widest">
+          Gestión Principal
+        </p>
+
+        <nav class="space-y-1">
+          <!-- Dashboard (solo Admin de clínica) -->
+          @if (!tenantService.isSuperAdmin() && authService.isAdmin()) {
+            <a
+              routerLink="/admin/dashboard"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              [routerLinkActiveOptions]="{ exact: true }"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">dashboard</span>
+              <span>Dashboard</span>
+            </a>
+          }
+
+          <!-- Gestión de Tenants CU30 (Super Admin) -->
+          @if (tenantService.isSuperAdmin()) {
+            <a routerLink="/admin/planes"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+              <span>Planes</span>
+            </a>
+            <a
+              routerLink="/admin/tenants"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">corporate_fare</span>
+              <span>Gestión de Tenants</span>
+            </a>
+            <a
+              routerLink="/admin/tenant-requests"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">inbox</span>
+              <span>Solicitudes de Ingreso</span>
+            </a>
+          }
+
+          <!-- Módulos de clínica (solo Admin de clínica) -->
+          @if (!tenantService.isSuperAdmin() && authService.isAdmin()) {
+            <!-- Usuarios -->
+            <a
+              routerLink="/admin/usuarios"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">group</span>
+              <span>Usuarios</span>
+            </a>
+
+            <!-- Roles -->
+            <a
+              routerLink="/admin/roles"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">shield_person</span>
+              <span>Roles y Permisos</span>
+            </a>
+
+            <!-- Médicos -->
+            <a
+              routerLink="/admin/medicos"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">medical_information</span>
+              <span>Médicos</span>
+            </a>
+
+            <!-- Pacientes (CU03) -->
+            <a
+              routerLink="/admin/pacientes"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">personal_injury</span>
+              <span>Pacientes</span>
+            </a>
+
+            <!-- Agenda (CU05) -->
+            <a
+              routerLink="/admin/agenda"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+              <span>Agenda</span>
+            </a>
+
+            <!-- Lista de espera (CU07) -->
+            <a
+              routerLink="/admin/lista-espera"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">schedule</span>
+              <span>Lista de espera</span>
+            </a>
+
+            <!-- Consulta Virtual (CU15) -->
+            <a
+              routerLink="/admin/consulta-virtual"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">videocam</span>
+              <span>Consulta Virtual</span>
+            </a>
+
+            <!-- Reportes (CU22/CU27): la ruta conserva su guard propio. -->
+            @if (canSeeReports()) {
+              <a
+                routerLink="/analitica"
+                (click)="closeSidebar()"
+                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+              >
+                <span class="material-symbols-outlined text-[20px]">bar_chart</span>
+                <span>Reportes</span>
+              </a>
+            }
+
+            <!-- Citas (CU25) -->
+            <a
+              routerLink="/admin/consultas"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">event</span>
+              <span>Citas</span>
+            </a>
+
+            <!-- HCE (CU28, lectura) -->
+            <a
+              routerLink="/admin/hce"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">clinical_notes</span>
+              <span>Historias Clínicas</span>
+            </a>
+
+            <!-- Órdenes de Laboratorio (CU10) -->
+            <a
+              routerLink="/admin/ordenes-laboratorio"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">science</span>
+              <span>Órdenes de Laboratorio</span>
+            </a>
+
+            <!-- Resultados de Laboratorio (CU11) -->
+            @if (puedeVerResultadosLaboratorio()) {
+              <a
+                routerLink="/admin/resultados-laboratorio"
+                routerLinkActive="bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+                (click)="closeSidebar()"
+                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+              >
+                <span class="material-symbols-outlined text-[20px]">biotech</span>
+                <span>Resultados de Laboratorio</span>
+              </a>
+            }
+
+            <!-- Documentos (CU12) -->
+            <a
+              routerLink="/admin/documentos"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">folder_shared</span>
+              <span>Documentos</span>
+            </a>
+
+            <!-- Vínculos médicos (CU29) -->
+            <a
+              routerLink="/admin/medicos/vinculaciones"
+              routerLinkActive="bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">medical_information</span>
+              <span>Vínculos médicos</span>
+            </a>
+
+            <!-- Bitácora de Auditoría (CU21) -->
+            <a
+              routerLink="/admin/bitacora"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">history_toggle_off</span>
+              <span>Bitácora</span>
+            </a>
+
+            <!-- Suscripción y pagos (CU31, solo ADMIN de clínica) -->
+            <a
+              routerLink="/admin/suscripcion"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">credit_card</span>
+              <span>Suscripción</span>
+            </a>
+
+            <!-- Consumo y excedentes (CU36, solo ADMIN de clínica) -->
+            <a
+              routerLink="/admin/consumo"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">query_stats</span>
+              <span>Plan y consumo</span>
+            </a>
+
+            <!-- Solicitar baja de la entidad (solo ADMIN de clínica) -->
+            <a
+              routerLink="/admin/solicitar-baja"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">domain_disabled</span>
+              <span>Solicitar baja</span>
+            </a>
+
+            <!-- Copias de seguridad (solo ADMIN de clínica) -->
+            <a
+              routerLink="/admin/backups"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">backup</span>
+              <span>Copias de seguridad</span>
+            </a>
+          }
+
+          <!-- Puesto de Recepción (CU03/CU05/CU09/CU25) -->
+          @if (authService.isRecepcion()) {
+            <!-- Agenda (CU05) -->
+            <a
+              routerLink="/admin/agenda"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+              <span>Agenda</span>
+            </a>
+
+            <!-- Fila virtual (CU08) -->
+            <a
+              routerLink="/admin/cola"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">hourglass_top</span>
+              <span>Fila virtual</span>
+            </a>
+
+            <!-- Lista de espera (CU07) -->
+            <a
+              routerLink="/admin/lista-espera"
+              routerLinkActive="bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">schedule</span>
+              <span>Lista de espera</span>
+            </a>
+
+            <!-- Citas (CU25) -->
+            <a
+              routerLink="/admin/consultas"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">event</span>
+              <span>Citas</span>
+            </a>
+
+            <!-- Fichas (CU09) -->
+            <a
+              routerLink="/admin/fichas"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">description</span>
+              <span>Fichas</span>
+            </a>
+
+            <!-- Órdenes de Laboratorio (CU10) -->
+            <a
+              routerLink="/admin/ordenes-laboratorio"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">science</span>
+              <span>Órdenes de Laboratorio</span>
+            </a>
+
+            <!-- Resultados de Laboratorio (CU11) -->
+            @if (puedeVerResultadosLaboratorio()) {
+              <a
+                routerLink="/admin/resultados-laboratorio"
+                routerLinkActive="bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+                (click)="closeSidebar()"
+                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+              >
+                <span class="material-symbols-outlined text-[20px]">biotech</span>
+                <span>Resultados de Laboratorio</span>
+              </a>
+            }
+
+            <!-- Documentos Clínicos (CU12) -->
+            <a
+              routerLink="/admin/documentos"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">folder_shared</span>
+              <span>Documentos Clínicos</span>
+            </a>
+
+            <!-- Pacientes (CU03) -->
+            <a
+              routerLink="/admin/pacientes"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">personal_injury</span>
+              <span>Pacientes</span>
+            </a>
+          }
+
+          <!-- Puesto Médico (CU05/CU09/CU12/CU15/CU16/CU25/CU28) -->
+          @if (authService.isDoctor()) {
+            <!-- Inicio (contenido DoctorDashboard adaptado) -->
+            <a
+              routerLink="/admin/inicio-medico"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">dashboard</span>
+              <span>Inicio</span>
+            </a>
+
+            <!-- Agenda (CU05) -->
+            <a
+              routerLink="/admin/agenda"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+              <span>Agenda</span>
+            </a>
+
+            <!-- Fila virtual (CU08) -->
+            <a
+              routerLink="/admin/cola"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">hourglass_top</span>
+              <span>Fila virtual</span>
+            </a>
+
+            <!-- Lista de espera (CU07) -->
+            <a
+              routerLink="/admin/lista-espera"
+              routerLinkActive="bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">schedule</span>
+              <span>Lista de espera</span>
+            </a>
+
+            <!-- Citas (CU25) -->
+            <a
+              routerLink="/admin/consultas"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">event</span>
+              <span>Citas</span>
+            </a>
+
+            <!-- Fichas (CU09) -->
+            <a
+              routerLink="/admin/fichas"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">description</span>
+              <span>Fichas</span>
+            </a>
+
+            <!-- Pacientes (expedientes a cargo) -->
+            <a
+              routerLink="/admin/pacientes"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">personal_injury</span>
+              <span>Pacientes</span>
+            </a>
+
+            <!-- Órdenes de Laboratorio (CU10) -->
+            <a
+              routerLink="/admin/ordenes-laboratorio"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">science</span>
+              <span>Órdenes de Laboratorio</span>
+            </a>
+
+            <!-- Resultados de Laboratorio (CU11) -->
+            @if (puedeVerResultadosLaboratorio()) {
+              <a
+                routerLink="/admin/resultados-laboratorio"
+                routerLinkActive="bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+                (click)="closeSidebar()"
+                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+              >
+                <span class="material-symbols-outlined text-[20px]">biotech</span>
+                <span>Resultados de Laboratorio</span>
+              </a>
+            }
+
+            <!-- Documentos Clínicos (CU12) -->
+            <a
+              routerLink="/admin/documentos"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">folder_shared</span>
+              <span>Documentos Clínicos</span>
+            </a>
+
+            <!-- Recetas (CU16) -->
+            <a
+              routerLink="/admin/recetas"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">prescriptions</span>
+              <span>Recetas</span>
+            </a>
+
+            <!-- Tratamientos (CU17) -->
+            <a
+              routerLink="/admin/tratamientos"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">pill</span>
+              <span>Tratamientos</span>
+            </a>
+
+            <!-- Teleconsulta (CU15) -->
+            <a
+              routerLink="/admin/teleconsulta"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span class="material-symbols-outlined text-[20px]">video_call</span>
+              <span>Video Consulta</span>
+            </a>
+          }
+          @if (!tenantService.isSuperAdmin() && authService.isAdmin()) {
+            <a
+              routerLink="/admin/configuracion-entidad"
+              routerLinkActive="panel-link-active bg-white/15 text-white font-semibold border-l-4 border-secondary-fixed shadow-xs"
+              [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
+              ariaCurrentWhenActive="page"
+              (click)="closeSidebar()"
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-all duration-150"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined text-[20px]">settings</span>
+              <span>Configuración</span>
+            </a>
+          }
+        </nav>
+      </div>
+    </div>
+
+    <!-- Bottom sidebar footer: CU20 Acceso Notificaciones + Tarjeta Profesional -->
+    <div class="p-3 border-t border-white/10 space-y-1.5">
+      <!-- Notificaciones con badge en cápsula (referencia Sidebar Médico) -->
+      <a
+        routerLink="/admin/notificaciones"
+        routerLinkActive="bg-white/15 text-white font-semibold"
+        (click)="closeSidebar(); onNotificacionesClick()"
+        class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-all duration-150 cursor-pointer"
+        data-testid="sidebar-notif-link"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="material-symbols-outlined shrink-0" style="font-size: 22px;">notifications</span>
+          <span class="truncate">Notificaciones</span>
+        </div>
+        @if (conteoNoLeidas() > 0) {
+          <span
+            class="min-w-[24px] h-[22px] px-2 rounded-full bg-white/20 text-white text-xs font-semibold flex items-center justify-center leading-none"
+            data-testid="sidebar-notif-badge"
+          >
+            {{ conteoNoLeidas() }}
+          </span>
+        }
+      </a>
+
+      <!-- Tarjeta de perfil médico / usuario en el pie del sidebar -->
+      @if (authService.isAuthenticated()) {
+        <div
+          (click)="goToProfile()"
+          class="mt-1.5 p-2.5 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-between gap-2.5 hover:bg-white/15 transition-colors cursor-pointer"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="relative shrink-0">
+              <div class="w-9 h-9 rounded-full bg-[#0f4c81] ring-2 ring-white/30 text-white flex items-center justify-center font-bold text-xs">
+                {{ authService.userInitials() }}
+              </div>
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-primary rounded-full"></span>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span class="text-xs font-bold text-white truncate">
+                {{ authService.userDisplayName() }}
+              </span>
+              <span class="text-[11px] text-white/70 truncate">
+                {{ authService.userRoleLabel() }}
+              </span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-white/70 shrink-0">more_horiz</span>
+        </div>
+      }
+
+      <a
+        routerLink="/"
+        class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/70 hover:bg-white/10 hover:text-white transition-all duration-150 cursor-pointer"
+      >
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        <span>Volver a la landing</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper (shifted for desktop sidebar) -->
+  <div class="panel-content flex-1 md:pl-64 flex flex-col min-w-0">
+    <!-- Topbar Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-outline-variant/30 shadow-xs px-4 sm:px-6 py-3 flex items-center justify-between">
+      <!-- Left side: Hamburger (mobile) + Section context -->
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          class="md:hidden p-2 rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer"
+          aria-label="Abrir barra lateral"
+        >
+          <span class="material-symbols-outlined text-[24px]">menu</span>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2 text-xs text-on-surface-variant">
+          <span class="panel-indicator font-semibold text-primary">Panel Admin</span>
+          <span>/</span>
+          <span class="text-on-surface">Administración del Sistema</span>
+        </div>
+      </div>
+
+      <!-- Right side: Tenant Selector, Avatar and Dropdown Menu -->
+      <div class="flex items-center gap-3">
+        <!-- Selector de clínica: solo para Admin de clínica. El Super Admin es vista global y no lo necesita -->
+        @if (!tenantService.isSuperAdmin()) {
+          <app-tenant-selector></app-tenant-selector>
+        }
+
+        @if (authService.isAuthenticated()) {
+          <!-- CU20: Campana de notificaciones en Topbar junto a la cápsula de usuario -->
+          <a
+            routerLink="/admin/notificaciones"
+            (click)="onNotificacionesClick()"
+            class="relative inline-flex items-center justify-center w-11 h-11 rounded-full text-slate-700 hover:text-primary hover:bg-surface-container transition-colors cursor-pointer"
+            aria-label="Notificaciones"
+            title="Notificaciones"
+          >
+            <span class="material-symbols-outlined leading-none" style="font-size: 28px;">notifications</span>
+            @if (conteoNoLeidas() > 0) {
+              <span
+                class="absolute top-0.5 right-0.5 min-w-[20px] h-[20px] px-1 bg-[#d9381e] text-white text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-xs ring-2 ring-white"
+                data-testid="topbar-admin-notif-badge"
+              >
+                {{ conteoNoLeidas() }}
+              </span>
+            }
+          </a>
+
+          <div
+            class="relative"
+            (mouseenter)="openDropdown()"
+            (mouseleave)="closeDropdown()"
+          >
+            <button
+              type="button"
+              (click)="toggleDropdown()"
+              class="flex items-center gap-2.5 py-1 px-2 sm:px-3 rounded-full hover:bg-surface-container transition-all duration-200 border border-outline-variant/40 hover:border-primary/40 shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
+              aria-haspopup="true"
+              [attr.aria-expanded]="isDropdownOpen()"
+            >
+              <div class="relative shrink-0">
+                @if (authService.userPhoto()) {
+                  <img
+                    [src]="authService.userPhoto()"
+                    [alt]="authService.userDisplayName()"
+                    class="w-8 h-8 rounded-full object-cover ring-2 ring-secondary/30"
+                  />
+                } @else {
+                  <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary via-primary-container to-secondary text-white flex items-center justify-center font-bold text-xs shadow-xs ring-2 ring-primary/20">
+                    {{ authService.userInitials() }}
+                  </div>
+                }
+                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+              </div>
+
+              <div class="hidden sm:flex flex-col text-left">
+                <span class="font-semibold text-xs text-on-surface max-w-[120px] truncate leading-tight">
+                  {{ authService.userDisplayName() }}
+                </span>
+                <span class="text-[10px] font-medium text-primary leading-tight">
+                  {{ authService.userRoleLabel() }}
+                </span>
+              </div>
+
+              <span class="material-symbols-outlined text-[18px] text-outline transition-transform duration-200" [class.rotate-180]="isDropdownOpen()">
+                expand_more
+              </span>
+            </button>
+
+            <!-- Dropdown Menu -->
+            <div
+              class="absolute right-0 top-full pt-1.5 w-60 z-50 transition-all duration-200"
+              [class.opacity-100]="isDropdownOpen()"
+              [class.visible]="isDropdownOpen()"
+              [class.pointer-events-auto]="isDropdownOpen()"
+              [class.opacity-0]="!isDropdownOpen()"
+              [class.invisible]="!isDropdownOpen()"
+              [class.pointer-events-none]="!isDropdownOpen()"
+            >
+              <div class="bg-white rounded-2xl shadow-level-3 border border-outline-variant/30 py-2 animate-fadeIn overflow-hidden">
+                <div class="px-4 py-2.5 bg-surface-container-lowest border-b border-outline-variant/20 flex items-center gap-3">
+                  <div class="shrink-0">
+                    @if (authService.userPhoto()) {
+                      <img
+                        [src]="authService.userPhoto()"
+                        [alt]="authService.userDisplayName()"
+                        class="w-10 h-10 rounded-full object-cover ring-2 ring-secondary/40"
+                      />
+                    } @else {
+                      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-container text-white flex items-center justify-center font-bold text-sm shadow-xs">
+                        {{ authService.userInitials() }}
+                      </div>
+                    }
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <p class="font-bold text-xs sm:text-sm text-on-surface truncate">
+                      {{ authService.userDisplayName() }}
+                    </p>
+                    <p class="text-[11px] text-on-surface-variant truncate">
+                      {{ authService.currentUser()?.correo }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="px-1.5 pt-1.5 space-y-0.5">
+                  <button
+                    type="button"
+                    (click)="goToProfile()"
+                    class="w-full flex items-center gap-3 px-3 py-2 text-xs sm:text-sm font-medium text-on-surface hover:text-primary hover:bg-primary-fixed/30 rounded-xl transition-all duration-150 cursor-pointer text-left"
+                  >
+                    <span class="material-symbols-outlined text-[20px] text-primary">person</span>
+                    <span>Perfil</span>
+                  </button>
+
+                  <a
+                    routerLink="/"
+                    (click)="closeDropdown()"
+                    class="w-full flex items-center gap-3 px-3 py-2 text-xs sm:text-sm font-medium text-on-surface hover:text-primary hover:bg-primary-fixed/30 rounded-xl transition-all duration-150 cursor-pointer text-left"
+                  >
+                    <span class="material-symbols-outlined text-[20px] text-primary">storefront</span>
+                    <span>Ir a la web principal</span>
+                  </a>
+                </div>
+
+                <div class="my-1 border-t border-outline-variant/20 mx-2"></div>
+
+                <div class="px-1.5 pb-0.5">
+                  <button
+                    type="button"
+                    (click)="logout()"
+                    class="w-full flex items-center gap-3 px-3 py-2 text-xs sm:text-sm font-medium text-error hover:bg-error-container/40 rounded-xl transition-all duration-150 cursor-pointer text-left"
+                  >
+                    <span class="material-symbols-outlined text-[20px] text-error">logout</span>
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </header>
+
+    <!-- Main Content Routed Views -->
+    <main class="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto">
+      <router-outlet></router-outlet>
+    </main>
+    <app-inactivity-warning></app-inactivity-warning>
+  </div>
+</div>

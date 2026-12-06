@@ -1,0 +1,36 @@
+# Python / Backend
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/uploads/
+backend/storage_documents/
+backend/backups/
+
+# Node / Angular / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# Flutter / Android / Mobile
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/google-services.json
+*.jks
+*.keystore
+key.properties
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.bak
