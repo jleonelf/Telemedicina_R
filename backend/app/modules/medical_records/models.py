@@ -68,4 +68,10 @@ class Paciente(Base):
 from app.modules.medical_records.hce.models import HistoriaClinica, Consulta, Diagnostico  # noqa: E402, F401
 from app.modules.medical_records.fichas.models import FichaClinica  # noqa: E402, F401
 from app.modules.medical_records.clinical_documents.models import DocumentoClinico  # noqa: E402, F401
+from app.modules.medical_records.wearables.models import (  # noqa: E402, F401
+    DispositivoWearablePaciente,
+    LecturaBiometrica,
+    UmbralBiometricoPaciente,
+    AlertaBiometrica,
+)
 

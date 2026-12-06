@@ -22,6 +22,7 @@ from app.modules.medical_records.laboratory_sync.router import (
     fuentes_router as laboratory_sources_router,
     sincronizaciones_router as laboratory_sync_router,
 )
+from app.modules.medical_records.wearables.router import router as wearables_router
 
 router = APIRouter()
 
@@ -64,3 +65,6 @@ router.include_router(fichas_router, prefix="/api/v1/fichas", include_in_schema=
 # CU11 - Bloque B: fuentes de laboratorio y sincronización por lote
 router.include_router(laboratory_sources_router)
 router.include_router(laboratory_sync_router)
+
+# RPM Wearable - Pasaporte Biométrico y Alertas Tempranas
+router.include_router(wearables_router)

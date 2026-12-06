@@ -1,4 +1,4 @@
-from typing import List
+from typing import Any, Dict, List, Optional
 import unicodedata
 
 TIEMPOS_ATENCION = {
@@ -34,10 +34,18 @@ def _normalizar(texto: str) -> str:
     return " ".join(sin_diacriticos.lower().split())
 
 
-def calcular_nivel_manchester(motivo: str, dolor: int, tiempo: str, signos: List[str]) -> int:
-    """Calcula el nivel de prioridad Manchester (1-5) usando reglas básicas normalizadas."""
+def calcular_nivel_manchester(
+    motivo: str,
+    dolor: int,
+    tiempo: str,
+    signos: List[str],
+    biometria_48h: Optional[Dict[str, Any]] = None,
+) -> int:
+    """Calcula el nivel de prioridad Manchester (1-5) usando reglas básicas normalizadas y biometría opcional."""
     signos_norm = [_normalizar(s) for s in (signos or [])]
     tiempo_norm = _normalizar(tiempo)
+
+    nivel = 5
 
     # Nivel 1 (Rojo): riesgo vital inmediato
     for s in signos_norm:
@@ -59,7 +67,7 @@ def calcular_nivel_manchester(motivo: str, dolor: int, tiempo: str, signos: List
         for s in signos_norm
         for p in ("confusion", "desorientacion", "mareos fuertes", "hablar raro")
     ):
-        return 2
+        nivel = min(nivel, 2)
 
     # Nivel 3 (Amarillo): urgente
     if dolor >= 7 or any(
@@ -71,7 +79,7 @@ def calcular_nivel_manchester(motivo: str, dolor: int, tiempo: str, signos: List
         or "no poder tomar liquidos" in s
         for s in signos_norm
     ):
-        return 3
+        nivel = min(nivel, 3)
 
     # Nivel 4 (Verde): urgencia menor
     if dolor >= 4 or tiempo_norm in {
@@ -80,7 +88,23 @@ def calcular_nivel_manchester(motivo: str, dolor: int, tiempo: str, signos: List
         "hoy/pocas horas",
         "hoy / pocas horas",
     }:
-        return 4
+        nivel = min(nivel, 4)
 
-    # Nivel 5 (Azul): no urgente
-    return 5
+    # Escalamiento determinista con biometría wearable de las últimas 48 horas
+    if biometria_48h:
+        fc_max = biometria_48h.get("fc_max_lpm")
+        fc_min = biometria_48h.get("fc_min_lpm")
+        alertas_criticas = biometria_48h.get("alertas_criticas_48h") or 0
+
+        if (
+            (fc_max is not None and fc_max >= 130)
+            or (fc_min is not None and fc_min <= 45)
+            or alertas_criticas > 0
+        ):
+            nivel = min(nivel, 2)
+        elif (fc_max is not None and fc_max >= 110) or (
+            fc_min is not None and fc_min <= 50
+        ):
+            nivel = min(nivel, 3)
+
+    return nivel

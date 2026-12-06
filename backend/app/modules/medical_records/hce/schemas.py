@@ -97,3 +97,4 @@ class HistoriaClinicaBaseResponse(BaseModel):
 
 class HistoriaClinicaCompletaResponse(HistoriaClinicaBaseResponse):
     consultas: List[ConsultaResponseSchema] = []
+    resumen_biometrico_wearable: Optional[Dict[str, Any]] = None

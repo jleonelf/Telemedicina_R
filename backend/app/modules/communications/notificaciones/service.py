@@ -98,6 +98,8 @@ def resolver_enlace_accion(
             return "/admin/consultas"
         if t == "RESULTADO_LAB_LISTO" or r in ("DOCUMENTO", "LABORATORIO"):
             return f"/admin/documentos/{recurso_id}" if recurso_id else "/admin/documentos"
+        if t == "ALERTA_BIOMETRICA" or r == "WEARABLE_ALERTA":
+            return f"/admin/pacientes/{recurso_id}/hce" if recurso_id else "/admin/inicio-medico"
         return "/admin/inicio-medico"
 
     if rol_u in ("ADMIN", "ADMINISTRADOR", "SUPER_ADMIN", "SUPERADMIN"):
@@ -114,6 +116,8 @@ def resolver_enlace_accion(
         return "/recetas"
     if t == "DOCUMENTO_DISPONIBLE" or r in ("DOCUMENTO", "LABORATORIO"):
         return f"/mis-documentos/{recurso_id}" if recurso_id else "/mis-documentos"
+    if t == "ALERTA_BIOMETRICA" or r == "WEARABLE_ALERTA":
+        return "/mi-salud"
     return "/notificaciones"
 
 

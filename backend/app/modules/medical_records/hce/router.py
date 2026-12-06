@@ -14,6 +14,7 @@ from app.modules.appointments.models import Medico
 from app.modules.medical_records.hce import schemas, service as hce_service
 from app.modules.medical_records.hce.dependencies import get_current_medico_profile
 from app.modules.medical_records.patient_profile.service import get_patient_by_user_id
+from app.modules.medical_records.wearables.service import obtener_resumen_hce
 
 
 router = APIRouter(prefix="/api/v1/hce", tags=["Historia Clínica Electrónica (CU28)"])
@@ -49,7 +50,11 @@ def obtener_historia_clinica(
                 detail="No tienes permiso para consultar el expediente de otro paciente",
             )
 
-    return hce_service.get_or_create_historia_by_paciente(db, id_paciente, tenant_id=tenant_id)
+    historia = hce_service.get_or_create_historia_by_paciente(db, id_paciente, tenant_id=tenant_id)
+    resumen_wearable = obtener_resumen_hce(db, id_paciente, tenant_id=tenant_id)
+    return schemas.HistoriaClinicaCompletaResponse.model_validate(historia).model_copy(
+        update={"resumen_biometrico_wearable": resumen_wearable}
+    )
 
 
 @router.post(

@@ -58,6 +58,12 @@ from app.modules.medical_records.laboratory_sync.models import (  # noqa: F401
     FuenteLaboratorio, SincronizacionLaboratorio, SincronizacionLaboratorioItem,
 )
 from app.modules.medical_records.laboratory_results.models import ResultadoLaboratorio  # noqa: F401
+from app.modules.medical_records.wearables.models import (  # noqa: F401
+    DispositivoWearablePaciente,
+    LecturaBiometrica,
+    UmbralBiometricoPaciente,
+    AlertaBiometrica,
+)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

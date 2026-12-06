@@ -1,6 +1,7 @@
 import os
 import json
 from pathlib import Path
+from typing import Any, Dict, Optional
 from fastapi import UploadFile, HTTPException
 from google import genai
 from google.genai import types
@@ -20,7 +21,21 @@ def _get_gemini_client():
         raise HTTPException(status_code=500, detail="GEMINI_API_KEY no configurada")
     return genai.Client(api_key=api_key)
 
-def build_gemini_prompt(form: TriageForm, nivel_reglas: int) -> str:
+def build_gemini_prompt(
+    form: TriageForm,
+    nivel_reglas: int,
+    biometria_48h: Optional[Dict[str, Any]] = None,
+) -> str:
+    bloque_biometria = ""
+    if biometria_48h:
+        bloque_biometria = f"""
+Datos biométricos recientes de la pulsera wearable del paciente (últimas 48 horas):
+- Frecuencia cardíaca (lpm): última={biometria_48h.get('fc_ultima_lpm')}, mín={biometria_48h.get('fc_min_lpm')}, máx={biometria_48h.get('fc_max_lpm')}, promedio={biometria_48h.get('fc_promedio_lpm')}
+- Sueño (minutos): última noche={biometria_48h.get('sueno_ultima_noche_min')}, promedio={biometria_48h.get('sueno_promedio_min')}
+- Pasos totales (48h): {biometria_48h.get('pasos_48h')}
+- Alertas biométricas activas (48h): {biometria_48h.get('alertas_activas_48h')} (críticas: {biometria_48h.get('alertas_criticas_48h')})
+"""
+
     return f"""Eres un asistente de triaje de un consultorio virtual. Solo atiendes consultas de salud; si preguntan otra cosa, indica que no puedes ayudar. No das diagnósticos definitivos: das posibles causas, justificas la prioridad y recomiendas atención médica. Responde en español y solo en JSON con el esquema indicado.
     
 Paciente presenta:
@@ -29,7 +44,7 @@ Paciente presenta:
 - Tiempo de evolución: {form.tiempo_evolucion}
 - Signos de alarma: {', '.join(form.signos_alarma) if form.signos_alarma else 'Ninguno'}
 - Descripción: {form.consulta_directa}
-
+{bloque_biometria}
 El sistema experto calculó un nivel base de {nivel_reglas}. 
 REGLA CLAVE: Puedes SUBIR la urgencia (es decir, reducir el nivel a 1, 2 etc. si ves signos ocultos) pero NUNCA bajarlo (es decir, si el experto dijo 2, no puedes devolver 3).
 
@@ -40,12 +55,22 @@ Devuelve estrictamente un JSON con:
 - motivo_clasificacion (string: explicación en lenguaje amigable y sin jerga médica de por qué asignaste ese nivel)
 """
 
-async def analizar_triaje_ia(form: TriageForm, files: list[UploadFile] = None) -> TriageResponse:
-    nivel_base = calcular_nivel_manchester(form.motivo, form.intensidad_dolor, form.tiempo_evolucion, form.signos_alarma)
+async def analizar_triaje_ia(
+    form: TriageForm,
+    files: list[UploadFile] = None,
+    biometria_48h: Optional[Dict[str, Any]] = None,
+) -> TriageResponse:
+    nivel_base = calcular_nivel_manchester(
+        form.motivo,
+        form.intensidad_dolor,
+        form.tiempo_evolucion,
+        form.signos_alarma,
+        biometria_48h=biometria_48h,
+    )
     
     client = _get_gemini_client()
     
-    contents = [build_gemini_prompt(form, nivel_base)]
+    contents = [build_gemini_prompt(form, nivel_base, biometria_48h=biometria_48h)]
     
     # Process files
     # Note: For production we would upload them via client.files.upload() or send base64 depending on API preference.
@@ -98,13 +123,23 @@ async def analizar_triaje_ia(form: TriageForm, files: list[UploadFile] = None) -
             posibles_causas=ia_data.get("posibles_causas", []),
             recomendaciones=ia_data.get("recomendaciones", []),
             motivo_clasificacion=ia_data.get("motivo_clasificacion", "Clasificado por sistema experto"),
+            biometria_usada=biometria_48h,
         )
     except Exception as e:
         # Fallback to rules if JSON parsing fails
-        return obtener_triaje_preliminar(form)
+        return obtener_triaje_preliminar(form, biometria_48h=biometria_48h)
 
-def obtener_triaje_preliminar(form: TriageForm) -> TriageResponse:
-    nivel = calcular_nivel_manchester(form.motivo, form.intensidad_dolor, form.tiempo_evolucion, form.signos_alarma)
+def obtener_triaje_preliminar(
+    form: TriageForm,
+    biometria_48h: Optional[Dict[str, Any]] = None,
+) -> TriageResponse:
+    nivel = calcular_nivel_manchester(
+        form.motivo,
+        form.intensidad_dolor,
+        form.tiempo_evolucion,
+        form.signos_alarma,
+        biometria_48h=biometria_48h,
+    )
     return TriageResponse(
         nivel=nivel,
         color=COLORES.get(nivel, "Azul"),
@@ -113,6 +148,7 @@ def obtener_triaje_preliminar(form: TriageForm) -> TriageResponse:
         posibles_causas=["Pendiente análisis detallado"],
         recomendaciones=["Complete el formulario y adjunte evidencias para un análisis con IA"],
         motivo_clasificacion="Evaluación preliminar por sistema experto",
+        biometria_usada=biometria_48h,
     )
 
 
