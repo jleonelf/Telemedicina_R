@@ -142,7 +142,7 @@ def _id_medico_propio(
         return contexto.link.id_medico
     return db.query(Medico.id_medico).filter(
         Medico.id_usuario == user.id_usuario
-    ).first()
+    ).scalar()
 
 
 def _verificar_acceso_cita(
@@ -289,7 +289,7 @@ def listar_citas(
             id_paciente = db.query(Paciente.id_paciente).filter(
                 Paciente.id_usuario == current_user.id_usuario,
                 Paciente.id_clinica == tenant_id,
-            ).first()
+            ).scalar()
             if id_paciente is None:
                 return CitaListResponse(total=0, page=page, page_size=page_size, items=[])
             query = query.filter(Cita.id_paciente == id_paciente)
