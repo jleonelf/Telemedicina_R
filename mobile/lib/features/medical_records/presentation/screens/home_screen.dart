@@ -297,11 +297,19 @@ class HomeScreen extends StatelessWidget {
                   ),
                 _buildServiceCard(
                   icon: Icons.emergency_outlined,
-                  title: 'Consultas IA',
+                  title: 'Triaje IA',
                   subtitle: 'Evaluación por IA',
                   color: const Color(0xFFDC2626),
                   onTap: () => Navigator.of(context).pushNamed('/triage'),
                 ),
+                if (isPatient)
+                  _buildServiceCard(
+                    icon: Icons.watch_rounded,
+                    title: 'Mi Salud / Pulsera',
+                    subtitle: 'Wearable RPM y alertas',
+                    color: const Color(0xFF0F766E),
+                    onTap: () => Navigator.of(context).pushNamed('/mi-salud'),
+                  ),
                 _buildServiceCard(
                   icon: Icons.assignment_outlined,
                   title: 'Fichas Médicas',

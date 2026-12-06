@@ -144,6 +144,10 @@ class PushService {
       prescriptionNavigatorKey.currentState?.pushNamed('/pagos');
       return;
     }
+    if (tipo == 'ALERTA_BIOMETRICA' || recursoTipo == 'WEARABLE_ALERTA') {
+      prescriptionNavigatorKey.currentState?.pushNamed('/mi-salud');
+      return;
+    }
     prescriptionNavigatorKey.currentState?.pushNamed('/mis-citas');
   }
 

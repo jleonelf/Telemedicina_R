@@ -62,6 +62,9 @@ import 'features/communications/presentation/providers/notificacion_provider.dar
 import 'features/communications/presentation/screens/notificaciones_screen.dart';
 import 'features/communications/presentation/services/notificacion_navigation_handler.dart';
 import 'features/communications/presentation/widgets/in_app_notification_banner.dart';
+import 'features/wearables/presentation/providers/wearable_provider.dart';
+import 'features/wearables/presentation/screens/mi_salud_screen.dart';
+import 'features/wearables/presentation/screens/wearable_alerts_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -141,6 +144,7 @@ class TelemedicinaApp extends StatelessWidget {
           },
         ),
         ChangeNotifierProvider(create: (_) => AsistenciaProvider()),
+        ChangeNotifierProvider(create: (_) => WearableProvider()),
         // CU19: pagos en línea y comprobantes digitales.
         ChangeNotifierProvider(create: (_) => PaymentProvider()),
         // CU16: el provider emite `sessionExpired` una sola vez por ciclo ante 401.
@@ -382,6 +386,9 @@ class TelemedicinaApp extends StatelessWidget {
               const VideollamadaMovilScreen(),
           '/analytics': (context) => const ReportsScreen(),
           '/ai-assistant': (context) => const PatientOnlyRoute(child: AiAssistantScreen()),
+          '/mi-salud': (context) => const PatientOnlyRoute(child: MiSaludScreen()),
+          '/mi-salud/alertas': (context) =>
+              const PatientOnlyRoute(child: WearableAlertsScreen()),
         },
       ),
     );

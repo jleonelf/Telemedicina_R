@@ -47,6 +47,17 @@ class ApiConfig {
   static String get triageAnalizarUrl => '$baseUrl/api/v1/triaje/analizar';
   static String triageDerivarUrl(int id) => '$baseUrl/api/v1/triaje/$id/derivar';
 
+  // Monitoreo Remoto Preventivo Wearable (RPM)
+  static String get wearableVinculacionUrl => '$baseUrl/api/v1/wearables/mi-vinculacion';
+  static String get wearableVincularUrl => '$baseUrl/api/v1/wearables/vincular';
+  static String get wearableSyncUrl => '$baseUrl/api/v1/wearables/sync';
+  static String wearableMiResumenUrl(int dias) =>
+      '$baseUrl/api/v1/wearables/mi-resumen?dias=$dias';
+  static String wearableMisAlertasUrl({bool soloActivas = false}) =>
+      '$baseUrl/api/v1/wearables/mis-alertas${soloActivas ? '?solo_activas=true' : ''}';
+  static String wearableAlertaEstadoUrl(int idAlerta) =>
+      '$baseUrl/api/v1/wearables/alertas/$idAlerta/estado';
+
   // Documentos Clínicos (Medical Records - CU12)
   static String get documentsUrl => '$baseUrl/api/v1/documentos';
   static String get myDocumentsUrl => '$baseUrl/api/v1/documentos/me';

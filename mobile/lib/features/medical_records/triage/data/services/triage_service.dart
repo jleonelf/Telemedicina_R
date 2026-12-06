@@ -31,6 +31,7 @@ class TriageService {
       'tiempo_evolucion': (data['tiempo_evolucion'] ?? '').toString(),
       'signos_alarma': jsonEncode(data['signos_alarma'] ?? const <String>[]),
       'consulta_directa': (data['consulta_directa'] ?? '').toString(),
+      'incluir_biometria': (data['incluir_biometria'] == true).toString(),
     };
 
     final multipartFiles = <http.MultipartFile>[];

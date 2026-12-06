@@ -35,7 +35,7 @@ android {
         applicationId = "com.repe.telemedicina"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = maxOf(flutter.minSdkVersion, 23) // record PCM requiere Android 23+
+        minSdk = maxOf(flutter.minSdkVersion, 26) // Health Connect requiere Android 8.0+ (API 26)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

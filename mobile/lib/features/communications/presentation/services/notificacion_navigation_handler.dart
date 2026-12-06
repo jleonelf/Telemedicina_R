@@ -40,6 +40,11 @@ class NotificacionNavigationHandler {
     if (enlace.contains('/fichas')) {
       return '/fichas';
     }
+    if (t == 'ALERTA_BIOMETRICA' ||
+        r == 'WEARABLE_ALERTA' ||
+        enlace.contains('/mi-salud')) {
+      return '/mi-salud';
+    }
     if (t == 'MEDICACION_TRATAMIENTO' || r == 'TRATAMIENTO' || r == 'RECETA') {
       return '/recetas';
     }
