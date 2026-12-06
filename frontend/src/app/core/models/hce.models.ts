@@ -1,3 +1,5 @@
+import { ResumenBiometricoOut } from './wearable.models';
+
 export type TipoDiagnostico = 'PRESUNTIVO' | 'DEFINITIVO' | 'REPETITIVO';
 
 export interface SignosVitales {
@@ -70,6 +72,7 @@ export interface HistoriaClinicaBaseResponse {
 
 export interface HistoriaClinicaCompletaResponse extends HistoriaClinicaBaseResponse {
   consultas: ConsultaResponse[];
+  resumen_biometrico_wearable?: ResumenBiometricoOut | Record<string, unknown> | null;
 }
 
 export interface Cie10Item {

@@ -198,6 +198,280 @@
         </div>
       </div>
 
+      <!-- Panel Monitoreo Remoto Wearable (RPM) -->
+      <section class="bg-white p-6 rounded-2xl border border-[#e1e3e4] shadow-level-1 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-50 text-[#006b5f] flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]">watch</span>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#191c1d]">
+                Monitoreo Remoto Wearable (RPM)
+              </h2>
+              <p class="text-xs text-[#424750]">
+                @if (wearableResumen()?.vinculacion) {
+                  {{ wearableResumen()!.vinculacion!.modelo_dispositivo }} ·
+                  {{ wearableResumen()!.vinculacion!.app_fuente_nombre || wearableResumen()!.vinculacion!.canal }}
+                  @if (wearableResumen()!.vinculacion!.ultima_sincronizacion_utc) {
+                    · Últ. sync: {{ wearableResumen()!.vinculacion!.ultima_sincronizacion_utc | date: 'short' }}
+                  }
+                } @else {
+                  Resumen biométrico ambulatorio del paciente
+                }
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl bg-[#f3f4f5] p-1 border border-[#e1e3e4]">
+              <button
+                type="button"
+                (click)="cambiarVentanaWearable(7)"
+                class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer"
+                [ngClass]="wearableDias() === 7 ? 'bg-[#003667] text-white' : 'text-[#424750] hover:text-[#191c1d]'"
+              >
+                7 días
+              </button>
+              <button
+                type="button"
+                (click)="cambiarVentanaWearable(30)"
+                class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer"
+                [ngClass]="wearableDias() === 30 ? 'bg-[#003667] text-white' : 'text-[#424750] hover:text-[#191c1d]'"
+              >
+                30 días
+              </button>
+            </div>
+
+            <button
+              *ngIf="authService.isDoctor()"
+              type="button"
+              (click)="abrirModalUmbrales()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#d4e3ff]/60 hover:bg-[#d4e3ff] text-[#003667] border border-[#a5c8ff] text-xs font-bold transition cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-[16px]">tune</span>
+              Configurar umbrales
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="wearableCargando()" class="text-xs text-[#424750] py-4 text-center">
+          Cargando telemetría de pulsera...
+        </div>
+
+        <ng-container *ngIf="!wearableCargando() && wearableResumen() as rpm">
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-4 rounded-xl bg-[#f8f9fa] border border-[#e1e3e4]">
+              <p class="text-[11px] font-bold text-[#424750] uppercase">Última FC</p>
+              <p class="text-2xl font-bold text-[#191c1d] mt-1">
+                {{ rpm.fc_ultima_lpm != null ? (rpm.fc_ultima_lpm | number: '1.0-0') : '--' }}
+                <span class="text-xs font-medium text-[#424750]">lpm</span>
+              </p>
+              <p class="text-[11px] text-[#727781] mt-0.5">
+                Prom: {{ rpm.fc_promedio_lpm != null ? (rpm.fc_promedio_lpm | number: '1.0-0') : '--' }} lpm
+                ({{ rpm.fc_min_lpm != null ? (rpm.fc_min_lpm | number: '1.0-0') : '--' }}–{{ rpm.fc_max_lpm != null ? (rpm.fc_max_lpm | number: '1.0-0') : '--' }})
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#f8f9fa] border border-[#e1e3e4]">
+              <p class="text-[11px] font-bold text-[#424750] uppercase">Promedio sueño</p>
+              <p class="text-2xl font-bold text-[#191c1d] mt-1">
+                {{ rpm.sueno_promedio_min != null ? ((rpm.sueno_promedio_min / 60) | number: '1.1-1') : '--' }}
+                <span class="text-xs font-medium text-[#424750]">h</span>
+              </p>
+              <p class="text-[11px] text-[#727781] mt-0.5">
+                Últ. noche: {{ rpm.sueno_ultima_noche_min != null ? ((rpm.sueno_ultima_noche_min / 60) | number: '1.1-1') : '--' }} h
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#f8f9fa] border border-[#e1e3e4]">
+              <p class="text-[11px] font-bold text-[#424750] uppercase">Pasos / día</p>
+              <p class="text-2xl font-bold text-[#191c1d] mt-1">
+                {{ rpm.pasos_promedio_diario != null ? (rpm.pasos_promedio_diario | number: '1.0-0') : '--' }}
+              </p>
+              <p class="text-[11px] text-[#727781] mt-0.5">
+                Hoy: {{ rpm.pasos_hoy != null ? (rpm.pasos_hoy | number: '1.0-0') : '--' }} · Meta {{ rpm.umbrales.pasos_meta_diaria }}
+              </p>
+            </div>
+
+            <div
+              class="p-4 rounded-xl border"
+              [ngClass]="rpm.alertas_activas > 0 ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'"
+            >
+              <p class="text-[11px] font-bold uppercase" [ngClass]="rpm.alertas_activas > 0 ? 'text-rose-800' : 'text-emerald-800'">
+                Alertas activas
+              </p>
+              <p class="text-2xl font-bold mt-1" [ngClass]="rpm.alertas_activas > 0 ? 'text-rose-700' : 'text-emerald-700'">
+                {{ rpm.alertas_activas }}
+              </p>
+              <p class="text-[11px] mt-0.5" [ngClass]="rpm.alertas_activas > 0 ? 'text-rose-700' : 'text-emerald-700'">
+                Umbral FC: {{ rpm.umbrales.fc_min_lpm }}–{{ rpm.umbrales.fc_max_lpm }} lpm
+              </p>
+            </div>
+          </div>
+
+          <!-- Gráficas SVG ligeras -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4" *ngIf="rpm.series_diarias.length > 0">
+            <div class="p-4 rounded-xl bg-[#f8f9fa] border border-[#e1e3e4]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-[#003667]">Tendencia Frecuencia Cardíaca (lpm)</span>
+                <span *ngIf="hrChart().puntos.length > 0" class="text-[11px] text-[#727781]">
+                  {{ hrChart().minVal }}–{{ hrChart().maxVal }} lpm
+                </span>
+              </div>
+              <svg *ngIf="hrChart().puntos.length > 0; else sinFcSvg" viewBox="0 0 320 120" class="w-full h-28 overflow-visible">
+                <polyline
+                  fill="none"
+                  stroke="#0f766e"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  [attr.points]="hrChart().polyline"
+                />
+                <circle
+                  *ngFor="let p of hrChart().puntos"
+                  [attr.cx]="p.x"
+                  [attr.cy]="p.y"
+                  r="3.5"
+                  fill="#003667"
+                >
+                  <title>{{ p.fecha }}: {{ p.valor }} lpm</title>
+                </circle>
+              </svg>
+              <ng-template #sinFcSvg>
+                <p class="text-xs text-[#727781] py-6 text-center">Sin lecturas de frecuencia cardíaca en la ventana.</p>
+              </ng-template>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#f8f9fa] border border-[#e1e3e4]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-[#003667]">Horas de sueño por noche</span>
+                <span class="text-[11px] text-[#727781]">Meta: {{ (rpm.umbrales.sueno_min_minutos / 60) | number: '1.1-1' }} h</span>
+              </div>
+              <svg *ngIf="sleepBars().length > 0; else sinSuenoSvg" viewBox="0 0 320 120" class="w-full h-28">
+                <rect
+                  *ngFor="let b of sleepBars()"
+                  [attr.x]="b.x"
+                  [attr.y]="b.y"
+                  [attr.width]="b.width"
+                  [attr.height]="b.height"
+                  rx="4"
+                  fill="#0a4d8c"
+                >
+                  <title>{{ b.fecha }}: {{ b.horas }} h</title>
+                </rect>
+              </svg>
+              <ng-template #sinSuenoSvg>
+                <p class="text-xs text-[#727781] py-6 text-center">Sin registros de sueño en la ventana.</p>
+              </ng-template>
+            </div>
+          </div>
+
+          <!-- Alertas Biométricas Recientes -->
+          <div *ngIf="rpm.alertas_recientes.length > 0" class="space-y-2">
+            <h3 class="text-xs font-bold text-[#424750] uppercase tracking-wider">
+              Alertas biométricas recientes ({{ rpm.alertas_recientes.length }})
+            </h3>
+            <div
+              *ngFor="let alerta of rpm.alertas_recientes"
+              class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              [ngClass]="alerta.severidad === 'CRITICA' ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/70 border-amber-200'"
+            >
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                    [ngClass]="alerta.severidad === 'CRITICA' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'"
+                  >
+                    {{ alerta.severidad }}
+                  </span>
+                  <span class="text-xs font-bold text-[#191c1d]">{{ alerta.titulo }}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white text-[#424750] border border-[#e1e3e4]">
+                    {{ alerta.estado }}
+                  </span>
+                </div>
+                <p class="text-xs text-[#424750]">
+                  {{ alerta.descripcion }} (Detectado: {{ alerta.valor_detectado }} · Umbral: {{ alerta.umbral_referencia }})
+                </p>
+              </div>
+              <div *ngIf="alerta.estado === 'ACTIVA' || alerta.estado === 'RECONOCIDA'" class="flex items-center gap-2 shrink-0">
+                <button
+                  *ngIf="alerta.estado === 'ACTIVA'"
+                  type="button"
+                  (click)="actualizarEstadoAlertaWearable(alerta, 'RECONOCIDA')"
+                  class="px-3 py-1.5 rounded-lg bg-white border border-[#c2c6d2] text-xs font-semibold text-[#191c1d] hover:bg-[#f3f4f5] cursor-pointer"
+                >
+                  Reconocer
+                </button>
+                <button
+                  type="button"
+                  (click)="actualizarEstadoAlertaWearable(alerta, 'RESUELTA')"
+                  class="px-3 py-1.5 rounded-lg bg-[#006b5f] text-white text-xs font-semibold hover:bg-[#00544a] cursor-pointer"
+                >
+                  Resolver
+                </button>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </section>
+
+      <!-- Modal Configurar Umbrales Clínicos (Solo Médico) -->
+      <div
+        *ngIf="modalUmbralesAbierto()"
+        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div class="bg-white rounded-2xl shadow-level-3 border border-[#e1e3e4] w-full max-w-md p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-[#003667]">Configurar Umbrales RPM</h3>
+            <button type="button" (click)="cerrarModalUmbrales()" class="text-[#727781] hover:text-[#191c1d] cursor-pointer">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <div *ngIf="umbralesError()" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
+            {{ umbralesError() }}
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1">
+              <span class="font-semibold text-[#424750]">FC mínima (lpm)</span>
+              <input type="number" [ngModel]="umbralesForm().fc_min_lpm" (ngModelChange)="actualizarCampoUmbral('fc_min_lpm', $event)" class="w-full px-3 py-2 border border-[#c2c6d2] rounded-xl" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-[#424750]">FC alerta máx. (lpm)</span>
+              <input type="number" [ngModel]="umbralesForm().fc_max_lpm" (ngModelChange)="actualizarCampoUmbral('fc_max_lpm', $event)" class="w-full px-3 py-2 border border-[#c2c6d2] rounded-xl" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-[#424750]">FC crítica máx. (lpm)</span>
+              <input type="number" [ngModel]="umbralesForm().fc_critica_max_lpm" (ngModelChange)="actualizarCampoUmbral('fc_critica_max_lpm', $event)" class="w-full px-3 py-2 border border-[#c2c6d2] rounded-xl" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-[#424750]">Sueño mínimo (min)</span>
+              <input type="number" [ngModel]="umbralesForm().sueno_min_minutos" (ngModelChange)="actualizarCampoUmbral('sueno_min_minutos', $event)" class="w-full px-3 py-2 border border-[#c2c6d2] rounded-xl" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-[#424750]">Días sueño bajo</span>
+              <input type="number" [ngModel]="umbralesForm().dias_sueno_bajo_consecutivos" (ngModelChange)="actualizarCampoUmbral('dias_sueno_bajo_consecutivos', $event)" class="w-full px-3 py-2 border border-[#c2c6d2] rounded-xl" />
+            </label>
+            <label class="space-y-1">
+              <span class="font-semibold text-[#424750]">Meta diaria pasos</span>
+              <input type="number" [ngModel]="umbralesForm().pasos_meta_diaria" (ngModelChange)="actualizarCampoUmbral('pasos_meta_diaria', $event)" class="w-full px-3 py-2 border border-[#c2c6d2] rounded-xl" />
+            </label>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" (click)="cerrarModalUmbrales()" class="px-4 py-2 rounded-xl border border-[#c2c6d2] text-xs font-semibold text-[#424750] cursor-pointer">
+              Cancelar
+            </button>
+            <button type="button" [disabled]="guardandoUmbrales()" (click)="guardarUmbrales()" class="px-4 py-2 rounded-xl bg-[#003667] text-white text-xs font-semibold hover:bg-[#0a4d8c] disabled:opacity-50 cursor-pointer">
+              {{ guardandoUmbrales() ? 'Guardando...' : 'Guardar umbrales' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Barra de Filtros y Búsqueda de Consultas -->
       <div
         class="bg-white p-4 rounded-2xl border border-[#e1e3e4] shadow-level-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4"

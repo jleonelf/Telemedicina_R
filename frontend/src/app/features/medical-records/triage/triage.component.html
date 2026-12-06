@@ -40,9 +40,40 @@
     <!-- Columna Izquierda: Cuestionario -->
     <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
       
-      <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-8">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-6">
         <h2 class="font-bold text-teal-700 border-b-2 border-teal-700 pb-4 -mb-[17px] uppercase text-sm tracking-wide">Cuestionario Clínico de Triaje</h2>
         <span class="text-slate-500 text-sm">Paso 1 de 3: Síntomas Principales</span>
+      </div>
+
+      <!-- Switch Biometría 48h Wearable -->
+      <div class="mb-8 p-4 rounded-2xl bg-sky-50/70 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 text-sm font-bold text-[#003667]">
+            <span class="material-symbols-outlined text-[20px] text-teal-700">watch</span>
+            <span>Incluir datos recientes de mi pulsera (últimas 48h)</span>
+          </div>
+          <p *ngIf="tieneDatosWearable && wearableResumen() as rpm" class="text-xs text-slate-600 ml-7">
+            Pulso: {{ rpm.fc_ultima_lpm != null ? (rpm.fc_ultima_lpm | number: '1.0-0') : '--' }} lpm ·
+            Sueño: {{ rpm.sueno_ultima_noche_min != null ? (rpm.sueno_ultima_noche_min | number: '1.0-0') : '--' }} min ·
+            Pasos hoy: {{ rpm.pasos_hoy != null ? (rpm.pasos_hoy | number: '1.0-0') : '--' }}
+          </p>
+          <p *ngIf="!tieneDatosWearable" class="text-xs text-slate-500 ml-7">
+            Sin lecturas recientes sincronizadas.
+            <a routerLink="/mi-salud" class="text-teal-700 font-semibold hover:underline ml-1">Ir a Mi Salud / Pulsera</a>
+          </p>
+        </div>
+
+        <label class="inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-center">
+          <input
+            type="checkbox"
+            [ngModel]="incluir_biometria()"
+            (ngModelChange)="incluir_biometria.set($event)"
+            class="w-5 h-5 accent-teal-600 rounded cursor-pointer"
+          />
+          <span class="text-xs font-bold" [ngClass]="incluir_biometria() ? 'text-teal-800' : 'text-slate-500'">
+            {{ incluir_biometria() ? 'Activado' : 'Desactivado' }}
+          </span>
+        </label>
       </div>
 
       <!-- 1. Motivo -->
@@ -121,14 +152,14 @@
       <!-- Actions -->
       <div class="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row gap-4 items-center justify-between">
         <button type="button" (click)="calcularPreliminar()" [disabled]="loadingPreliminar()"
-                class="w-full sm:w-auto px-6 py-3 bg-white border-2 border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 flex items-center justify-center gap-2 transition-all">
+                class="w-full sm:w-auto px-6 py-3 bg-white border-2 border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 flex items-center justify-center gap-2 transition-all cursor-pointer">
           <span *ngIf="loadingPreliminar()" class="material-symbols-outlined animate-spin">refresh</span>
           <span *ngIf="!loadingPreliminar()" class="material-symbols-outlined">calculate</span>
           Calcular Nivel (Preliminar)
         </button>
         
         <button type="button" (click)="analizarIA()" [disabled]="loadingIA()"
-                class="w-full sm:w-auto px-6 py-3 bg-indigo-900 text-white font-bold rounded-xl hover:bg-indigo-800 shadow-md flex items-center justify-center gap-2 transition-all">
+                class="w-full sm:w-auto px-6 py-3 bg-indigo-900 text-white font-bold rounded-xl hover:bg-indigo-800 shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer">
           <span *ngIf="loadingIA()" class="material-symbols-outlined animate-spin">refresh</span>
           <span *ngIf="!loadingIA()" class="material-symbols-outlined">robot_2</span>
           Analizar Síntomas con IA
@@ -156,7 +187,7 @@
         <div class="text-right text-xs text-slate-400 mt-1">{{ consulta_directa().length }} / 500 caracteres</div>
       </div>
 
-      <!-- Evidencia Clnica -->
+      <!-- Evidencia Clínica -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div class="flex justify-between items-center mb-3">
           <h3 class="font-bold text-slate-800 flex items-center gap-2"><span class="material-symbols-outlined text-teal-600">cloud_upload</span> Evidencia Clínica</h3>
@@ -180,7 +211,7 @@
                 <p class="text-[10px] text-teal-600 flex items-center gap-1"><span class="material-symbols-outlined text-[12px]">check_circle</span> {{ formatSize(file.size) }}</p>
               </div>
             </div>
-            <button (click)="removeFile(i)" class="text-slate-400 hover:text-red-500 p-1">
+            <button type="button" (click)="removeFile(i)" class="text-slate-400 hover:text-red-500 p-1">
               <span class="material-symbols-outlined text-sm">close</span>
             </button>
           </div>
@@ -191,7 +222,7 @@
       <div *ngIf="resultado()" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
         <div class="bg-[#0f172a] rounded-2xl shadow-2xl overflow-hidden text-white border border-slate-600 w-full max-w-xl relative flex flex-col max-h-[90vh]">
           
-          <button (click)="resultado.set(null)" class="absolute top-3 right-3 text-slate-400 hover:text-white transition-colors bg-slate-800 rounded-full w-8 h-8 flex items-center justify-center z-10">
+          <button type="button" (click)="resultado.set(null)" class="absolute top-3 right-3 text-slate-400 hover:text-white transition-colors bg-slate-800 rounded-full w-8 h-8 flex items-center justify-center z-10 cursor-pointer">
             <span class="material-symbols-outlined text-sm">close</span>
           </button>
 
@@ -211,9 +242,17 @@
                 </div>
               </div>
               <p class="text-slate-300 text-sm mb-3">{{ resultado()!.descripcion_nivel }}</p>
-              <div class="flex items-center gap-2 text-teal-300 text-sm font-medium bg-teal-900/30 px-3 py-2 rounded-lg">
+              <div class="flex items-center gap-2 text-teal-300 text-sm font-medium bg-teal-900/30 px-3 py-2 rounded-lg mb-2">
                 <span class="material-symbols-outlined text-sm">schedule</span>
                 Tiempo de atención: {{ resultado()!.tiempo_atencion_max_min === 0 ? 'Inmediato' : 'Menos de ' + resultado()!.tiempo_atencion_max_min + ' minutos' }}
+              </div>
+              <div *ngIf="resultado()!.biometria_usada" class="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-950/60 border border-emerald-700/60 px-3 py-2 rounded-lg">
+                <span class="material-symbols-outlined text-sm">watch</span>
+                <span>
+                  Biometría 48h incluida · FC {{ resultado()!.biometria_usada!['fc_ultima_lpm'] ?? '--' }} lpm ·
+                  Sueño {{ resultado()!.biometria_usada!['sueno_ultima_noche_min'] ?? '--' }} min ·
+                  Alertas activas: {{ resultado()!.biometria_usada!['alertas_activas_48h'] ?? 0 }}
+                </span>
               </div>
             </div>
             
@@ -226,20 +265,43 @@
                 </li>
               </ul>
             </div>
+
+            <div *ngIf="resultado()!.recomendaciones.length" class="mb-4 text-sm text-slate-300">
+              <strong class="text-white">Recomendaciones clínicas inmediatas:</strong>
+              <ul class="list-none pl-1 mt-2 space-y-1.5">
+                <li *ngFor="let rec of resultado()!.recomendaciones" class="flex items-start gap-2 text-xs bg-slate-800/30 p-2.5 rounded-lg border border-slate-700/40">
+                  <span class="material-symbols-outlined text-emerald-400 text-[16px] shrink-0 mt-0.5">check_circle</span>
+                  <span class="leading-relaxed">{{ rec }}</span>
+                </li>
+              </ul>
+            </div>
             
             <p class="text-xs text-slate-400 text-center italic mt-4">{{ resultado()!.aviso }}</p>
           </div>
           
-          <button (click)="derivarGuardia()" class="w-full shrink-0 bg-teal-600 hover:bg-teal-500 text-white font-bold py-4 transition-colors flex items-center justify-center gap-2">
-            <span class="material-symbols-outlined">local_hospital</span>
-            Conectar con Especialista en Guardia
+          <button
+            *ngIf="resultado()!.nivel <= 3; else btnGuardiaGeneral"
+            type="button"
+            (click)="agendarTeleconsultaPrioritaria()"
+            class="w-full shrink-0 bg-teal-600 hover:bg-teal-500 text-white font-bold py-4 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span class="material-symbols-outlined">video_call</span>
+            Agendar teleconsulta prioritaria
           </button>
+          <ng-template #btnGuardiaGeneral>
+            <button
+              type="button"
+              (click)="derivarGuardia()"
+              class="w-full shrink-0 bg-teal-600 hover:bg-teal-500 text-white font-bold py-4 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span class="material-symbols-outlined">local_hospital</span>
+              Conectar con Especialista en Guardia
+            </button>
+          </ng-template>
         </div>
       </div>
 
     </div>
   </div>
 </div>
-< / d i v > 
- 
- 
+</div>

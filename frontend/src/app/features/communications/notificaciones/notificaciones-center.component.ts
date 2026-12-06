@@ -152,6 +152,9 @@ export class NotificacionesCenterComponent implements OnInit {
     if (t === 'MEDICACION_TRATAMIENTO' || r === 'TRATAMIENTO') {
       return 'medication';
     }
+    if (t === 'ALERTA_BIOMETRICA' || r === 'ALERTA_BIOMETRICA' || r === 'WEARABLE') {
+      return 'monitor_heart';
+    }
     if (t === 'DOCUMENTO_DISPONIBLE' || t === 'RESULTADO_LAB_LISTO' || r === 'DOCUMENTO') {
       return 'description';
     }
@@ -169,6 +172,9 @@ export class NotificacionesCenterComponent implements OnInit {
     if (t === 'MEDICACION_TRATAMIENTO') {
       return 'bg-amber-50 text-amber-700';
     }
+    if (t === 'ALERTA_BIOMETRICA') {
+      return 'bg-rose-50 text-rose-700';
+    }
     if (t === 'DOCUMENTO_DISPONIBLE' || t === 'RESULTADO_LAB_LISTO') {
       return 'bg-blue-50 text-blue-700';
     }
@@ -183,6 +189,9 @@ export class NotificacionesCenterComponent implements OnInit {
     }
     if (t === 'MEDICACION_TRATAMIENTO' || r === 'TRATAMIENTO' || r === 'RECETA') {
       return 'Ver tratamiento';
+    }
+    if (t === 'ALERTA_BIOMETRICA' || r === 'ALERTA_BIOMETRICA' || r === 'WEARABLE') {
+      return this.esMedico() ? 'Ver biometría HCE' : 'Ver Mi Salud';
     }
     if (t === 'DOCUMENTO_DISPONIBLE' || t === 'RESULTADO_LAB_LISTO' || r === 'DOCUMENTO') {
       return 'Ver documento';

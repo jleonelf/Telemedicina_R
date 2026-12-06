@@ -5,9 +5,19 @@ import { FormsModule } from '@angular/forms';
 import { HceService } from '../../../../core/services/hce.service';
 import { PatientService } from '../../../../core/services/patient.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { WearableService } from '../../../../core/services/wearable.service';
 import { Header } from '../../../../shared/components/header/header';
 import { Footer } from '../../../../shared/components/footer/footer';
 import { ConsultaResponse } from '../../../../core/models/hce.models';
+import {
+  AlertaBiometricaOut,
+  ResumenBiometricoOut,
+  UmbralBiometricoUpdateRequest,
+} from '../../../../core/models/wearable.models';
+import {
+  buildHeartRateChart,
+  buildSleepChart,
+} from '../../../../core/utils/wearable-charts.util';
 
 @Component({
   selector: 'app-hce-timeline',
@@ -22,6 +32,7 @@ export class HceTimeline implements OnInit {
   readonly hceService = inject(HceService);
   readonly patientService = inject(PatientService);
   readonly authService = inject(AuthService);
+  private readonly wearableService = inject(WearableService, { optional: true });
 
   /** Prefijo '' o '/admin' según dónde esté montada esta vista. */
   get adminBase(): string {
@@ -30,6 +41,29 @@ export class HceTimeline implements OnInit {
 
   readonly idPaciente = signal<number>(0);  readonly consultaExpandidaId = signal<number | null>(null);
   readonly filtroTexto = signal<string>('');
+
+  // Panel RPM Wearable
+  readonly wearableDias = signal<7 | 30>(7);
+  readonly wearableResumen = signal<ResumenBiometricoOut | null>(null);
+  readonly wearableCargando = signal<boolean>(false);
+  readonly modalUmbralesAbierto = signal<boolean>(false);
+  readonly guardandoUmbrales = signal<boolean>(false);
+  readonly umbralesError = signal<string | null>(null);
+  readonly umbralesForm = signal<UmbralBiometricoUpdateRequest>({
+    fc_min_lpm: 50,
+    fc_max_lpm: 105,
+    fc_critica_max_lpm: 130,
+    sueno_min_minutos: 240,
+    dias_sueno_bajo_consecutivos: 3,
+    pasos_meta_diaria: 6000,
+  });
+
+  readonly hrChart = computed(() =>
+    buildHeartRateChart(this.wearableResumen()?.series_diarias ?? []),
+  );
+  readonly sleepBars = computed(() =>
+    buildSleepChart(this.wearableResumen()?.series_diarias ?? []),
+  );
 
   // Consultas filtradas por texto de búsqueda (motivo, diagnóstico o síntoma)
   readonly consultasFiltradas = computed(() => {
@@ -68,6 +102,106 @@ export class HceTimeline implements OnInit {
     }
     // Cargar historia clínica consolidada
     this.hceService.getHistoriaClinica(idPaciente).subscribe();
+    this.cargarResumenWearable(idPaciente, this.wearableDias());
+  }
+
+  cargarResumenWearable(idPaciente: number, dias: 7 | 30 = this.wearableDias()): void {
+    if (!this.wearableService || idPaciente <= 0) return;
+    this.wearableCargando.set(true);
+    const req$ = this.authService.isPaciente()
+      ? this.wearableService.getMiResumen(dias)
+      : this.wearableService.getResumenPaciente(idPaciente, dias);
+    req$.subscribe({
+      next: (res) => {
+        this.wearableResumen.set(res);
+        this.wearableCargando.set(false);
+      },
+      error: () => {
+        this.wearableCargando.set(false);
+      },
+    });
+  }
+
+  cambiarVentanaWearable(dias: 7 | 30): void {
+    if (this.wearableDias() === dias) return;
+    this.wearableDias.set(dias);
+    if (this.idPaciente() > 0) {
+      this.cargarResumenWearable(this.idPaciente(), dias);
+    }
+  }
+
+  actualizarEstadoAlertaWearable(
+    alerta: AlertaBiometricaOut,
+    estado: 'RECONOCIDA' | 'RESUELTA',
+  ): void {
+    if (!this.wearableService) return;
+    this.wearableService.actualizarEstadoAlerta(alerta.id_alerta, estado).subscribe({
+      next: (updated) => {
+        this.wearableResumen.update((curr) => {
+          if (!curr) return curr;
+          const alertas_recientes = curr.alertas_recientes.map((a) =>
+            a.id_alerta === updated.id_alerta ? updated : a,
+          );
+          const alertas_activas = alertas_recientes.filter((a) => a.estado === 'ACTIVA').length;
+          return { ...curr, alertas_recientes, alertas_activas };
+        });
+      },
+    });
+  }
+
+  abrirModalUmbrales(): void {
+    const u = this.wearableResumen()?.umbrales;
+    if (u) {
+      this.umbralesForm.set({
+        fc_min_lpm: u.fc_min_lpm,
+        fc_max_lpm: u.fc_max_lpm,
+        fc_critica_max_lpm: u.fc_critica_max_lpm,
+        sueno_min_minutos: u.sueno_min_minutos,
+        dias_sueno_bajo_consecutivos: u.dias_sueno_bajo_consecutivos,
+        pasos_meta_diaria: u.pasos_meta_diaria,
+      });
+    }
+    this.umbralesError.set(null);
+    this.modalUmbralesAbierto.set(true);
+  }
+
+  cerrarModalUmbrales(): void {
+    this.modalUmbralesAbierto.set(false);
+    this.umbralesError.set(null);
+  }
+
+  actualizarCampoUmbral<K extends keyof UmbralBiometricoUpdateRequest>(
+    campo: K,
+    valor: number,
+  ): void {
+    this.umbralesForm.update((f) => ({ ...f, [campo]: Number(valor) }));
+  }
+
+  guardarUmbrales(): void {
+    const form = this.umbralesForm();
+    if (!(form.fc_min_lpm < form.fc_max_lpm && form.fc_max_lpm < form.fc_critica_max_lpm)) {
+      this.umbralesError.set(
+        'Debe cumplirse FC mínima < FC alerta máxima < FC crítica máxima.',
+      );
+      return;
+    }
+    if (!this.wearableService || this.idPaciente() <= 0) return;
+
+    this.guardandoUmbrales.set(true);
+    this.umbralesError.set(null);
+    this.wearableService.actualizarUmbralesPaciente(this.idPaciente(), form).subscribe({
+      next: (u) => {
+        this.wearableResumen.update((curr) => (curr ? { ...curr, umbrales: u } : curr));
+        this.guardandoUmbrales.set(false);
+        this.modalUmbralesAbierto.set(false);
+      },
+      error: (err) => {
+        this.guardandoUmbrales.set(false);
+        this.umbralesError.set(
+          err?.error?.detail || 'No se pudieron actualizar los umbrales clínicos.',
+        );
+      },
+    });
   }
 
   toggleDetalle(idConsulta: number): void {

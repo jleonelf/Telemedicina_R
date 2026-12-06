@@ -8,6 +8,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ChatConsultaRealtimeService } from '../../../core/services/chat-consulta-realtime.service';
 import { AppointmentService } from '../../../core/services/appointment.service';
 import { WebrtcTeleconsultaService } from '../../../core/services/webrtc-teleconsulta.service';
+import { WearableService } from '../../../core/services/wearable.service';
+import { ResumenBiometricoOut } from '../../../core/models/wearable.models';
 import { PrescriptionsService } from '../../medical-records/prescriptions/services/prescriptions.service';
 import { ViaAdministracion, VIAS_ADMINISTRACION } from '../../medical-records/prescriptions/models/prescription.models';
 
@@ -98,6 +100,10 @@ export class ConsultaVirtualComponent implements OnInit, OnDestroy {
   readonly appointmentService = inject(AppointmentService);
   readonly webrtcService = inject(WebrtcTeleconsultaService);
   readonly prescriptionsService = inject(PrescriptionsService);
+  private readonly wearableService = inject(WearableService, { optional: true });
+
+  readonly resumenWearableActivo = signal<ResumenBiometricoOut | null>(null);
+  readonly fuenteSignosVitales = signal<'WEARABLE' | 'REFERENCIAL'>('REFERENCIAL');
 
   @ViewChild('videoDoctorLocal') videoDoctorLocalRef?: ElementRef<HTMLVideoElement>;
   @ViewChild('videoPantallaDoctor') videoPantallaDoctorRef?: ElementRef<HTMLVideoElement>;
@@ -600,6 +606,34 @@ export class ConsultaVirtualComponent implements OnInit, OnDestroy {
     });
 
     this.signosVitales.set({ ...item.signosVitales });
+    this.resumenWearableActivo.set(null);
+    this.fuenteSignosVitales.set('REFERENCIAL');
+    if (this.wearableService && item.idPaciente > 0) {
+      this.wearableService.getResumenPaciente(item.idPaciente, 7).subscribe({
+        next: (res) => {
+          this.resumenWearableActivo.set(res);
+          const fcReal = res.fc_ultima_lpm ?? res.fc_promedio_lpm;
+          if (fcReal != null) {
+            const nivelFc =
+              fcReal >= res.umbrales.fc_critica_max_lpm
+                ? 'Crítico'
+                : fcReal > res.umbrales.fc_max_lpm || fcReal < res.umbrales.fc_min_lpm
+                  ? 'Alerta'
+                  : 'Normal';
+            this.signosVitales.update((sv) => ({
+              ...sv,
+              frecuenciaCardiaca: Math.round(fcReal),
+              frecuenciaNivel: nivelFc,
+            }));
+            this.fuenteSignosVitales.set('WEARABLE');
+          }
+        },
+        error: () => {
+          this.resumenWearableActivo.set(null);
+          this.fuenteSignosVitales.set('REFERENCIAL');
+        },
+      });
+    }
     this.motivoYEvolucion.set(item.motivoYEvolucion);
     this.examenFisico.set(item.examenFisico);
     this.diagnosticos.set(item.diagnosticos.map((d) => ({ ...d })));

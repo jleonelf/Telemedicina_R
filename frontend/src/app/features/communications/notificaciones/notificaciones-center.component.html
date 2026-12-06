@@ -87,6 +87,18 @@
         >
           Documentos
         </button>
+
+        <button
+          type="button"
+          (click)="seleccionarTab('SISTEMA')"
+          class="pb-3 text-sm font-semibold border-b-2 transition-colors cursor-pointer"
+          [class.text-[#0f4c81]]="tabActiva() === 'SISTEMA'"
+          [class.border-[#0f4c81]]="tabActiva() === 'SISTEMA'"
+          [class.text-slate-500]="tabActiva() !== 'SISTEMA'"
+          [class.border-transparent]="tabActiva() !== 'SISTEMA'"
+        >
+          Alertas
+        </button>
       </div>
 
       <button

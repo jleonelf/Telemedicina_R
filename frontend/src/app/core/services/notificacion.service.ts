@@ -186,6 +186,9 @@ export class NotificacionService {
       if (tipo === 'NUEVA_CITA_AGENDADA' || recursoTipo === 'CITA') {
         return '/admin/consultas';
       }
+      if (tipo === 'ALERTA_BIOMETRICA' || recursoTipo === 'ALERTA_BIOMETRICA' || recursoTipo === 'WEARABLE') {
+        return recursoId ? `/admin/pacientes/${recursoId}/hce` : '/admin/pacientes';
+      }
       if (tipo === 'RESULTADO_LAB_LISTO' || recursoTipo === 'DOCUMENTO' || recursoTipo === 'LABORATORIO') {
         return recursoId ? `/admin/documentos/${recursoId}` : '/admin/documentos';
       }
@@ -193,6 +196,9 @@ export class NotificacionService {
     }
 
     if (rol === 'admin') {
+      if (tipo === 'ALERTA_BIOMETRICA' || recursoTipo === 'ALERTA_BIOMETRICA' || recursoTipo === 'WEARABLE') {
+        return recursoId ? `/admin/pacientes/${recursoId}/hce` : '/admin/pacientes';
+      }
       if (tipo === 'BACKUP' || recursoTipo === 'BACKUP') {
         return '/admin/backups';
       }
@@ -208,6 +214,9 @@ export class NotificacionService {
     }
     if (tipo === 'MEDICACION_TRATAMIENTO' || recursoTipo === 'TRATAMIENTO' || recursoTipo === 'RECETA') {
       return '/recetas';
+    }
+    if (tipo === 'ALERTA_BIOMETRICA' || recursoTipo === 'ALERTA_BIOMETRICA' || recursoTipo === 'WEARABLE') {
+      return '/mi-salud';
     }
     if (tipo === 'DOCUMENTO_DISPONIBLE' || recursoTipo === 'DOCUMENTO' || recursoTipo === 'LABORATORIO') {
       return recursoId ? `/mis-documentos/${recursoId}` : '/mis-documentos';

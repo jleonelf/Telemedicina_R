@@ -9,6 +9,7 @@ export interface TriageForm {
   tiempo_evolucion: string;
   signos_alarma: string[];
   consulta_directa: string;
+  incluir_biometria?: boolean;
 }
 
 export interface TriageResponse {
@@ -19,6 +20,7 @@ export interface TriageResponse {
   posibles_causas: string[];
   recomendaciones: string[];
   motivo_clasificacion: string;
+  biometria_usada?: Record<string, any> | null;
   aviso: string;
 }
 
@@ -40,6 +42,7 @@ export class TriageService {
     formData.append('tiempo_evolucion', form.tiempo_evolucion);
     formData.append('signos_alarma', JSON.stringify(form.signos_alarma));
     formData.append('consulta_directa', form.consulta_directa);
+    formData.append('incluir_biometria', String(form.incluir_biometria !== false));
     
     if (files && files.length > 0) {
       files.forEach(file => {

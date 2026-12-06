@@ -1,19 +1,24 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Header } from '../../../shared/components/header/header';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { TriageService, TriageResponse } from '../../../core/services/triage.service';
+import { WearableService } from '../../../core/services/wearable.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { ResumenBiometricoOut } from '../../../core/models/wearable.models';
 
 @Component({
   selector: 'app-triage',
   standalone: true,
-  imports: [CommonModule, FormsModule, Header],
+  imports: [CommonModule, FormsModule, RouterModule, Header],
   templateUrl: './triage.component.html',
   styleUrls: ['./triage.component.css']
 })
-export class TriageComponent {
+export class TriageComponent implements OnInit {
   private triageService = inject(TriageService);
+  private wearableService = inject(WearableService, { optional: true });
+  private authService = inject(AuthService, { optional: true });
   private router = inject(Router);
 
   // Form state
@@ -23,6 +28,8 @@ export class TriageComponent {
   signos_alarma = signal<string[]>([]);
   consulta_directa = signal<string>('');
   archivos = signal<File[]>([]);
+  incluir_biometria = signal<boolean>(false);
+  wearableResumen = signal<ResumenBiometricoOut | null>(null);
   
   // UI State
   loadingPreliminar = signal(false);
@@ -49,6 +56,25 @@ export class TriageComponent {
     'Vómitos constantes o no poder tomar líquidos',
     'Golpe fuerte en la cabeza o pérdida de conocimiento'
   ];
+
+  ngOnInit(): void {
+    if (!this.wearableService || !this.authService?.isAuthenticated() || !this.authService?.isPaciente()) {
+      return;
+    }
+    this.wearableService.getMiResumen(7).subscribe({
+      next: (res) => {
+        this.wearableResumen.set(res);
+        const hayDatos =
+          res.fc_ultima_lpm != null ||
+          res.sueno_ultima_noche_min != null ||
+          res.pasos_hoy != null;
+        if (hayDatos) {
+          this.incluir_biometria.set(true);
+        }
+      },
+      error: () => {},
+    });
+  }
 
   get hasGraveSigns() {
     return this.signos_alarma().length > 0;
@@ -98,13 +124,24 @@ export class TriageComponent {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   }
 
+  get tieneDatosWearable(): boolean {
+    const res = this.wearableResumen();
+    if (!res) return false;
+    return (
+      res.fc_ultima_lpm != null ||
+      res.sueno_ultima_noche_min != null ||
+      res.pasos_hoy != null
+    );
+  }
+
   getFormData() {
     return {
       motivo: this.motivo(),
       intensidad_dolor: this.intensidad_dolor(),
       tiempo_evolucion: this.tiempo_evolucion(),
       signos_alarma: this.signos_alarma(),
-      consulta_directa: this.consulta_directa()
+      consulta_directa: this.consulta_directa(),
+      incluir_biometria: this.incluir_biometria(),
     };
   }
 
@@ -144,6 +181,11 @@ export class TriageComponent {
   derivarGuardia() {
     alert("Evaluación enviada al especialista de guardia exitosamente.");
     this.router.navigate(['/']); // Redirect to home or dashboard
+  }
+
+  agendarTeleconsultaPrioritaria() {
+    this.resultado.set(null);
+    void this.router.navigate(['/especialistas']);
   }
 
   goHome() {

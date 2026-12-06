@@ -1177,6 +1177,15 @@ export const routes: Routes = [
     title: 'Hospital San Juan de Dios - Notificaciones',
   },
   {
+    path: 'mi-salud',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/medical-records/wearables/mi-salud-web/mi-salud-web.component').then(
+        (m) => m.MiSaludWebComponent,
+      ),
+    title: 'Hospital San Juan de Dios - Mi Salud y Pulsera Wearable',
+  },
+  {
     path: 'citas/:id/teleconsulta',
     canActivate: [authGuard],
     loadComponent: () =>
